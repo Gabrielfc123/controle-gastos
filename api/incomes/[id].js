@@ -1,6 +1,7 @@
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../lib/auth');
 const { setCors } = require('../../lib/cors');
+const { checkOwnership, sendError } = require('../../lib/validate');
 
 module.exports = async function handler(req, res) {
   setCors(res);
@@ -15,19 +16,39 @@ module.exports = async function handler(req, res) {
 
   const { id } = req.query;
 
-  if (req.method === 'DELETE') {
-    // Verificar ownership
-    const { data: income, error: fetchError } = await supabase
+  try {
+    await checkOwnership('incomes', id, user.userId);
+  } catch (err) {
+    return sendError(res, err);
+  }
+
+  if (req.method === 'PUT') {
+    const { name, amount, type_id } = req.body || {};
+    const updates = {};
+    if (name    !== undefined) updates.name    = String(name).trim();
+    if (amount  !== undefined) updates.amount  = parseFloat(amount);
+    if (type_id !== undefined) updates.type_id = String(type_id);
+
+    const { data, error } = await supabase
       .from('incomes')
-      .select('id, user_id')
+      .update(updates)
       .eq('id', id)
+      .select()
       .single();
 
-    if (fetchError || !income) return res.status(404).json({ error: 'Receita não encontrada' });
-    if (income.user_id !== user.userId) return res.status(403).json({ error: 'Proibido' });
-
-    const { error } = await supabase.from('incomes').delete().eq('id', id);
     if (error) return res.status(500).json({ error: error.message });
+    return res.status(200).json(data);
+  }
+
+  if (req.method === 'DELETE') {
+    const { data: deleted, error } = await supabase
+      .from('incomes')
+      .delete()
+      .eq('id', id)
+      .select();
+
+    if (error) return res.status(500).json({ error: error.message });
+    if (!deleted || deleted.length === 0) return res.status(404).json({ error: 'Nenhum registro deletado' });
     return res.status(200).json({ success: true });
   }
 

@@ -2,6 +2,9 @@
   "name": "controle-gastos",
   "version": "1.0.0",
   "description": "Sistema de controle de gastos pessoais",
+  "scripts": {
+    "test": "node tests/api.test.js"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.39.0",
     "bcryptjs": "^2.4.3",

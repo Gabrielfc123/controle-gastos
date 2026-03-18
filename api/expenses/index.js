@@ -1,6 +1,9 @@
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../lib/auth');
 const { setCors } = require('../../lib/cors');
+const {
+  requireFields, requirePositiveNumber, requireValidMonth, requireValidYear, sendError,
+} = require('../../lib/validate');
 
 module.exports = async function handler(req, res) {
   setCors(res);
@@ -13,7 +16,6 @@ module.exports = async function handler(req, res) {
     return res.status(401).json({ error: 'Não autorizado' });
   }
 
-  // GET — listar gastos
   if (req.method === 'GET') {
     let query = supabase
       .from('expenses')
@@ -22,7 +24,14 @@ module.exports = async function handler(req, res) {
       .order('created_at', { ascending: true });
 
     if (req.query.year) {
-      query = query.eq('year', parseInt(req.query.year, 10));
+      const year = parseInt(req.query.year, 10);
+      // Retorna gastos do ano OU todos os gastos fixos (projetados em todos os meses)
+      query = supabase
+        .from('expenses')
+        .select('*')
+        .eq('user_id', user.userId)
+        .or(`year.eq.${year},is_fixed.eq.true`)
+        .order('created_at', { ascending: true });
     }
 
     const { data, error } = await query;
@@ -30,37 +39,48 @@ module.exports = async function handler(req, res) {
     return res.status(200).json(data);
   }
 
-  // POST — criar gasto
   if (req.method === 'POST') {
-    const {
-      name, amount, category, is_fixed, is_credit,
-      installments, day, month, year, obs,
-    } = req.body || {};
+    try {
+      const body = req.body || {};
+      requireFields(body, ['name', 'amount', 'category', 'month', 'year']);
 
-    if (!name || amount == null || !category || month == null || !year) {
-      return res.status(400).json({ error: 'Campos obrigatórios: name, amount, category, month, year' });
+      const amount = requirePositiveNumber(body.amount, 'amount');
+      const month  = requireValidMonth(body.month);
+      const year   = requireValidYear(body.year);
+
+      const installments = body.installments ? parseInt(body.installments, 10) : 1;
+      if (!Number.isInteger(installments) || installments < 1 || installments > 360) {
+        return res.status(400).json({ error: 'installments deve ser um inteiro entre 1 e 360' });
+      }
+
+      const day = body.day != null ? parseInt(body.day, 10) : null;
+      if (day !== null && (day < 1 || day > 31)) {
+        return res.status(400).json({ error: 'day deve ser entre 1 e 31' });
+      }
+
+      const { data, error } = await supabase
+        .from('expenses')
+        .insert({
+          user_id:      user.userId,
+          name:         String(body.name).trim(),
+          amount,
+          category:     String(body.category),
+          is_fixed:     body.is_fixed  ?? false,
+          is_credit:    body.is_credit ?? false,
+          installments,
+          day,
+          month,
+          year,
+          obs:          body.obs ? String(body.obs) : '',
+        })
+        .select()
+        .single();
+
+      if (error) return res.status(500).json({ error: error.message });
+      return res.status(201).json(data);
+    } catch (err) {
+      return sendError(res, err);
     }
-
-    const { data, error } = await supabase
-      .from('expenses')
-      .insert({
-        user_id: user.userId,
-        name,
-        amount,
-        category,
-        is_fixed: is_fixed ?? false,
-        is_credit: is_credit ?? false,
-        installments: installments ?? 1,
-        day: day ?? null,
-        month,
-        year,
-        obs: obs ?? '',
-      })
-      .select()
-      .single();
-
-    if (error) return res.status(500).json({ error: error.message });
-    return res.status(201).json(data);
   }
 
   return res.status(405).json({ error: 'Método não permitido' });
