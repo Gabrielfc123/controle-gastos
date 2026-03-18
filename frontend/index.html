@@ -745,10 +745,13 @@ const API = {
   },
 
   async _fetch(path, options = {}) {
-    const res = await fetch(this.baseUrl + path, {
+    const method = options.method || 'GET';
+    const url = this.baseUrl + path;
+    const res = await fetch(url, {
       ...options,
       headers: { ...this.getHeaders(), ...(options.headers || {}) },
     });
+    console.log(`[API] ${method} ${url} → ${res.status}`);
     if (res.status === 401) {
       localStorage.removeItem('token');
       location.reload();
@@ -852,7 +855,7 @@ let editingExpenseId = null;
 function setSyncBadge(state) {
   const el = document.getElementById('sync-badge');
   el.className = 'sync-badge';
-  if (state === 'ok')   { el.textContent = '● sincronizado';    el.classList.add('');      }
+  if (state === 'ok')   { el.textContent = '● sincronizado'; }
   if (state === 'warn') { el.textContent = '● sincronizando...'; el.classList.add('warn'); }
   if (state === 'error'){ el.textContent = '● erro de sync';     el.classList.add('error'); }
 }
@@ -1510,8 +1513,8 @@ async function deleteExpense(id) {
   setSyncBadge('warn');
   try {
     await API.deleteExpense(id);
+    expenses = expenses.filter(e => String(e.id) !== String(id));
     invalidateCache(viewYear);
-    await reloadCurrentYear();
     setSyncBadge('ok');
     showToast('Gasto excluído');
     render();
@@ -1562,8 +1565,8 @@ async function deleteIncome(id) {
   setSyncBadge('warn');
   try {
     await API.deleteIncome(id);
+    incomes = incomes.filter(i => String(i.id) !== String(id));
     invalidateCache(viewYear);
-    await reloadCurrentYear();
     setSyncBadge('ok');
     showToast('Receita excluída');
     render();

@@ -57,8 +57,16 @@ module.exports = async function handler(req, res) {
 
   // DELETE — remover gasto
   if (req.method === 'DELETE') {
-    const { error } = await supabase.from('expenses').delete().eq('id', id);
-    if (error) return res.status(500).json({ error: error.message });
+    console.log('[DELETE /expenses] id recebido:', id);
+    console.log('[DELETE /expenses] user_id do token:', user.userId);
+    const { data: deleted, error: deleteError } = await supabase
+      .from('expenses')
+      .delete()
+      .eq('id', id)
+      .select();
+    console.log('[DELETE /expenses] resultado Supabase:', JSON.stringify({ deleted, deleteError }));
+    if (deleteError) return res.status(500).json({ error: deleteError.message });
+    if (!deleted || deleted.length === 0) return res.status(404).json({ error: 'Nenhum registro deletado' });
     return res.status(200).json({ success: true });
   }
 
