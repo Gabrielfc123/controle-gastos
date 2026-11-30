@@ -1,140 +1,32 @@
-# Guia de Deploy — Controle de Gastos
+# Homologação e publicação
 
-## Pré-requisitos
-- Conta no [Supabase](https://supabase.com) (gratuito)
-- Conta no [Vercel](https://vercel.com) (gratuito)
-- Repositório Git (GitHub, GitLab ou Bitbucket)
+## Preparar Supabase e Vercel
 
----
+1. Separe projetos Supabase para homologação e produção. Faça backup do banco que contém lançamentos reais e confirme o procedimento de restauração antes de atualizá-lo.
+2. Em um banco novo, aplique `supabase/migrations.sql`, `supabase/migrations_v2.sql` e `supabase/migrations_v3.sql`, nessa ordem. Em um banco existente com v1 e v2, aplique apenas v3. Se a versão anterior do app estiver em uso, faça a migração e a troca de versão na mesma janela de manutenção para evitar que o cadastro antigo semeie categorias em duplicidade.
+3. Na Vercel, use **Other** e Node.js 24. A configuração do repositório indica `frontend` como saída estática e agrupa a API em uma única função. Configure estas variáveis em Preview e Production com os valores de cada ambiente.
 
-## 1. Configurar o Supabase
+| Variável | Valor esperado |
+| --- | --- |
+| `SUPABASE_URL` | URL do projeto Supabase daquele ambiente |
+| `SUPABASE_PUBLISHABLE_KEY` | Chave publishable do projeto, ou `anon` legado durante a migração |
+| `APP_URL` | Origem HTTPS estável usada para acessar o ambiente, sem caminho |
 
-1. Acesse **supabase.com** → **New project**
-2. Defina nome, senha do banco e região (preferencialmente `sa-east-1` para Brasil)
-3. Aguarde o projeto inicializar (~1 min)
-4. Vá em **SQL Editor** (menu lateral) → clique em **New query**
-5. Cole o conteúdo completo do arquivo `supabase/migrations.sql`
-6. Clique em **Run** (▶)
+As requisições comuns usam sessões do usuário e a chave publicável. `JWT_SECRET` e a chave administrativa deixam de ser necessários nos ambientes publicados. Após a migração, usuários que mantinham sessões da versão anterior devem entrar novamente.
 
-### Copiar as credenciais
+## Confirmar cadastro e recuperação de senha
 
-1. Vá em **Project Settings** → **API**
-2. Copie:
-   - **Project URL** → será o valor de `SUPABASE_URL`
-   - Em "Project API keys", copie a chave **`service_role`** (clique em "Reveal") → será `SUPABASE_SERVICE_KEY`
+Em **Authentication → URL Configuration** do Supabase, configure a **Site URL** do ambiente e autorize `<APP_URL>/confirm-email` e `<APP_URL>/reset-password`. Para desenvolvimento, autorize as mesmas rotas em `http://localhost:3000`. Mantenha a variável `{{ .ConfirmationURL }}` nos templates **Confirm signup** e **Reset Password**. Habilite confirmação de e-mail e configure um provedor SMTP para enviar mensagens aos usuários reais. [Guia de redirects](https://supabase.com/docs/guides/auth/redirect-urls) · [Guia de SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
-> ⚠️ **Nunca exponha a `service_role` key no frontend.** Ela só vai para variáveis de ambiente do Vercel.
+Se houver HTTP 500 ao solicitar ou gerar um link, consulte **Logs → Auth** e, se necessário, **Logs → Postgres** do projeto. Confirme a causa antes de mudar SMTP, templates ou o esquema Auth. [Diagnóstico de erros 500 do Supabase](https://supabase.com/kb/troubleshooting/resolving-500-status-authentication-errors-7bU5U8)
 
----
+## Validar o Preview
 
-## 2. Gerar o JWT_SECRET
+1. Rode `npm ci`, `npm test` e `npm audit --omit=dev`. Faça o build da Vercel e publique em Preview usando as configurações de homologação.
+2. Crie duas contas descartáveis pelo app e confirme os e-mails recebidos. Rode `npm run test:integration` com as credenciais de teste e `TEST_BASE_URL` apontando para o Preview. Confirme que uma conta não consegue ler, editar ou excluir os registros da outra.
+3. Solicite uma recuperação, abra o e-mail, defina uma nova senha e valide o login. Confira também links vencidos, logout e acesso com sessão expirada.
+4. Confira no painel um gasto fixo ocultado em um único mês e uma compra em três parcelas iniciada em dezembro. Compare o total mensal, anual e a soma de todas as parcelas.
 
-Gere uma string aleatória forte. Opções:
+## Publicar
 
-```bash
-# Linux/Mac
-openssl rand -hex 32
-
-# Windows PowerShell
-[System.Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-
-# Node.js (qualquer OS)
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
----
-
-## 3. Deploy na Vercel
-
-### Via GitHub (recomendado)
-
-1. Faça push do projeto para um repositório GitHub
-2. Acesse **vercel.com** → **Add New Project**
-3. Importe o repositório
-4. Na tela de configuração, **não altere** o framework (deixe "Other")
-5. Abra **Environment Variables** e adicione:
-
-   | Nome | Valor |
-   |------|-------|
-   | `SUPABASE_URL` | `https://xxxx.supabase.co` |
-   | `SUPABASE_SERVICE_KEY` | `eyJ...` (service_role) |
-   | `JWT_SECRET` | string gerada no passo 2 |
-
-6. Clique em **Deploy**
-
-### Via CLI Vercel
-
-```bash
-npm install -g vercel
-vercel login
-vercel
-
-# Adicionar variáveis de ambiente
-vercel env add SUPABASE_URL
-vercel env add SUPABASE_SERVICE_KEY
-vercel env add JWT_SECRET
-
-# Fazer novo deploy com as variáveis
-vercel --prod
-```
-
----
-
-## 4. Desenvolvimento local
-
-```bash
-# Instalar dependências
-npm install
-
-# Copiar template de variáveis de ambiente
-cp .env.example .env.local
-# Preencha .env.local com os valores reais
-
-# Iniciar servidor de desenvolvimento Vercel
-npx vercel dev
-```
-
-O app ficará disponível em `http://localhost:3000`.
-
----
-
-## 5. Estrutura de URLs em produção
-
-| URL | Destino |
-|-----|---------|
-| `https://seu-app.vercel.app/` | `frontend/index.html` |
-| `https://seu-app.vercel.app/api/auth/login` | `api/auth/login.js` |
-| `https://seu-app.vercel.app/api/expenses` | `api/expenses/index.js` |
-| `https://seu-app.vercel.app/api/expenses/123` | `api/expenses/[id].js` |
-
----
-
-## 6. Limites dos planos gratuitos
-
-### Supabase (Free tier)
-- 500 MB de banco de dados
-- 2 GB de transferência/mês
-- 50.000 usuários autenticados
-
-### Vercel (Hobby)
-- 100 GB de bandwidth/mês
-- 100 horas de serverless functions/mês
-- Deploy ilimitado
-
-Para uso pessoal, esses limites são mais que suficientes.
-
----
-
-## 7. Solução de problemas
-
-### "Não autorizado" ao fazer login
-- Verifique se `JWT_SECRET` está igual em todas as variáveis de ambiente
-- Confirme que o deploy foi refeito após adicionar as variáveis
-
-### Erro ao criar usuário
-- Confirme que as migrations foram executadas corretamente no Supabase
-- Verifique se está usando a `service_role` key (não a `anon` key)
-
-### Dados não aparecem
-- Abra o console do navegador (F12) e verifique erros de rede
-- Confirme que as políticas RLS foram criadas (SQL Editor → verifique se não houve erros)
+Promova a versão depois de validar o Preview. Acompanhe falhas de autenticação e da API nos logs do Supabase e da Vercel. Se o deploy precisar voltar, mantenha o backup e verifique a compatibilidade da versão anterior com a migração antes de voltar a aceitar cadastros.

@@ -82,6 +82,7 @@ a:hover { text-decoration: underline; }
   color: #fca5a5; font-size: 13px; display: none;
 }
 .auth-error.show { display: block; }
+.auth-status { color: var(--text2); font-size: 13px; }
 
 /* ============================================================
    LAYOUT PRINCIPAL
@@ -423,6 +424,7 @@ td .mono { font-family: 'DM Mono', monospace; font-size: 13px; }
     <div id="form-login">
       <form class="auth-form" id="login-form" onsubmit="handleLogin(event)">
         <div class="auth-error" id="login-error"></div>
+        <p class="auth-status" id="login-status" role="status" hidden></p>
         <label>
           E-mail
           <input type="email" id="login-email" placeholder="voce@email.com" required autocomplete="email" />
@@ -432,6 +434,7 @@ td .mono { font-family: 'DM Mono', monospace; font-size: 13px; }
           <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password" />
         </label>
         <button type="submit" class="btn-auth" id="btn-login">Entrar</button>
+        <p class="auth-toggle"><a href="#" onclick="openForgotPassword(); return false;">Esqueci minha senha</a></p>
         <p class="auth-toggle">
           Não tem conta? <a href="#" onclick="toggleAuthForm('register'); return false;">Criar conta</a>
         </p>
@@ -447,13 +450,44 @@ td .mono { font-family: 'DM Mono', monospace; font-size: 13px; }
           <input type="email" id="register-email" placeholder="voce@email.com" required autocomplete="email" />
         </label>
         <label>
-          Senha <small style="color:var(--text3)">(mín. 6 caracteres)</small>
-          <input type="password" id="register-password" placeholder="••••••••" required autocomplete="new-password" />
+          Senha <small style="color:var(--text3)">(mín. 8 caracteres)</small>
+          <input type="password" id="register-password" placeholder="••••••••" minlength="8" maxlength="72" required autocomplete="new-password" />
         </label>
         <button type="submit" class="btn-auth" id="btn-register">Criar conta</button>
         <p class="auth-toggle">
           Já tem conta? <a href="#" onclick="toggleAuthForm('login'); return false;">Entrar</a>
         </p>
+      </form>
+    </div>
+
+    <div id="form-forgot" style="display:none">
+      <form class="auth-form" id="forgot-form" onsubmit="handleForgotPassword(event)">
+        <h2>Recuperar senha</h2>
+        <div class="auth-error" id="forgot-error" role="alert"></div>
+        <p class="auth-status" id="forgot-status" role="status" hidden></p>
+        <label>
+          E-mail da sua conta
+          <input type="email" id="forgot-email" maxlength="254" required autocomplete="email" />
+        </label>
+        <button type="submit" class="btn-auth" id="btn-forgot">Enviar link</button>
+        <p class="auth-toggle"><a href="#" onclick="toggleAuthForm('login'); return false;">Voltar para o login</a></p>
+      </form>
+    </div>
+
+    <div id="form-reset" style="display:none">
+      <form class="auth-form" id="reset-form" onsubmit="handleResetPassword(event)">
+        <h2>Definir nova senha</h2>
+        <div class="auth-error" id="reset-error" role="alert"></div>
+        <label>
+          Nova senha <small>(mín. 8 caracteres)</small>
+          <input type="password" id="reset-password" minlength="8" maxlength="72" required autocomplete="new-password" />
+        </label>
+        <label>
+          Confirme a nova senha
+          <input type="password" id="reset-confirm" minlength="8" maxlength="72" required autocomplete="new-password" />
+        </label>
+        <button type="submit" class="btn-auth" id="btn-reset">Salvar nova senha</button>
+        <p class="auth-toggle"><a href="#" onclick="openForgotPassword(); return false;">Solicitar outro link</a></p>
       </form>
     </div>
   </div>
@@ -603,7 +637,7 @@ td .mono { font-family: 'DM Mono', monospace; font-size: 13px; }
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Valor (R$)</label>
+          <label>Valor total (R$)</label>
           <input type="number" id="exp-amount" placeholder="0,00" step="0.01" min="0" />
         </div>
         <div class="form-group">
@@ -769,57 +803,41 @@ td .mono { font-family: 'DM Mono', monospace; font-size: 13px; }
 const API = {
   baseUrl: '/api',
 
-  getHeaders() {
-    const token = localStorage.getItem('token');
-    return {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-    };
-  },
-
   async _fetch(path, options = {}) {
-    const method = options.method || 'GET';
-    const url = this.baseUrl + path;
-    const res = await fetch(url, {
+    const res = await fetch(this.baseUrl + path, {
       ...options,
-      headers: { ...this.getHeaders(), ...(options.headers || {}) },
+      headers: { 'Content-Type': 'application/json', ...options.headers },
     });
-    console.log(`[API] ${method} ${url} → ${res.status}`);
-    if (res.status === 401) {
-      localStorage.removeItem('token');
-      location.reload();
-      return;
+    if (res.status === 401 && !path.startsWith('/auth/')) {
+      showLogin('Sua sessão expirou. Entre novamente.');
     }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `Erro ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(data.error || `Erro ${res.status}`), { status: res.status });
     return data;
   },
 
   // AUTH
   async login(email, password) {
-    const data = await this._fetch('/auth/login', {
+    return this._fetch('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('userEmail', data.user.email);
-    return data;
   },
 
   async register(email, password) {
-    const data = await this._fetch('/auth/register', {
+    return this._fetch('/auth/register', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('userEmail', data.user.email);
-    return data;
   },
 
-  logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userEmail');
-    location.reload();
+  async logout() {
+    try {
+      await this._fetch('/auth/logout', { method: 'POST' });
+      showLogin();
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
   },
 
   // INCOMES
@@ -918,6 +936,7 @@ let yearCache        = {};
 let editingExpenseId = null;
 let editingIncomeId  = null;
 let fixedScopeCtx    = null; // { action, type, id, name, editData }
+let sessionVersion   = 0;
 
 // ============================================================
 // SYNC BADGE
@@ -962,9 +981,103 @@ function fmtNum(v) {
 // ============================================================
 // AUTH FLOW
 // ============================================================
+let recoveryToken = '';
+
 function toggleAuthForm(form) {
-  document.getElementById('form-login').style.display    = form === 'login'    ? '' : 'none';
-  document.getElementById('form-register').style.display = form === 'register' ? '' : 'none';
+  for (const name of ['login', 'register', 'forgot', 'reset']) {
+    document.getElementById(`form-${name}`).style.display = form === name ? '' : 'none';
+  }
+  if (form !== 'reset') {
+    recoveryToken = '';
+    document.getElementById('reset-form').reset();
+  }
+}
+
+function openForgotPassword() {
+  const email = document.getElementById('forgot-email');
+  email.value ||= document.getElementById('login-email').value.trim();
+  document.getElementById('forgot-error').classList.remove('show');
+  document.getElementById('forgot-status').hidden = true;
+  toggleAuthForm('forgot');
+  email.focus();
+}
+
+function showAuthError(id, message) {
+  const error = document.getElementById(id);
+  error.textContent = message;
+  error.classList.add('show');
+}
+
+async function handleForgotPassword(event) {
+  event.preventDefault();
+  const email = document.getElementById('forgot-email').value.trim();
+  const button = document.getElementById('btn-forgot');
+  const status = document.getElementById('forgot-status');
+  document.getElementById('forgot-error').classList.remove('show');
+  status.hidden = true;
+  button.disabled = true;
+
+  try {
+    await API._fetch('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
+    status.textContent = 'Se o e-mail estiver cadastrado, você receberá um link para definir uma nova senha. Confira também o spam.';
+    status.hidden = false;
+  } catch (error) {
+    showAuthError('forgot-error', error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function handleResetPassword(event) {
+  event.preventDefault();
+  const password = document.getElementById('reset-password').value;
+  if (password !== document.getElementById('reset-confirm').value) {
+    showAuthError('reset-error', 'As senhas digitadas são diferentes.');
+    return;
+  }
+
+  const button = document.getElementById('btn-reset');
+  document.getElementById('reset-error').classList.remove('show');
+  button.disabled = true;
+
+  try {
+    await API._fetch('/auth/reset-password', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${recoveryToken}` },
+      body: JSON.stringify({ password }),
+    });
+    await API._fetch('/auth/logout', { method: 'POST' }).catch(() => {});
+    showLogin('Senha atualizada. Entre com a nova senha.');
+    document.getElementById('login-email').focus();
+  } catch (error) {
+    showAuthError('reset-error', error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function openRecoveryLink() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const isRecovery = params.get('type') === 'recovery';
+  if (location.pathname === '/confirm-email' || params.get('type') === 'signup') {
+    history.replaceState(null, '', '/');
+    showLogin(params.get('access_token') && !params.get('error')
+      ? 'E-mail confirmado. Entre com a sua conta.'
+      : 'O link de confirmação é inválido ou expirou.');
+    return true;
+  }
+  if (location.pathname !== '/reset-password' && !isRecovery) return false;
+
+  recoveryToken = isRecovery ? params.get('access_token') || '' : '';
+  history.replaceState(null, '', '/');
+  if (recoveryToken) {
+    toggleAuthForm('reset');
+    document.getElementById('reset-password').focus();
+  } else {
+    openForgotPassword();
+    showAuthError('forgot-error', 'Link inválido ou expirado. Solicite um novo link.');
+  }
+  return true;
 }
 
 async function handleLogin(e) {
@@ -975,12 +1088,14 @@ async function handleLogin(e) {
   const btn      = document.getElementById('btn-login');
 
   errEl.classList.remove('show');
+  document.getElementById('login-status').hidden = true;
   btn.disabled = true;
   btn.textContent = 'Entrando...';
 
   try {
-    await API.login(email, password);
-    await bootApp();
+    const { user } = await API.login(email, password);
+    document.getElementById('login-password').value = '';
+    await bootApp(user);
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.add('show');
@@ -1003,7 +1118,9 @@ async function handleRegister(e) {
 
   try {
     await API.register(email, password);
-    await bootApp();
+    document.getElementById('register-password').value = '';
+    document.getElementById('login-email').value = email;
+    showLogin('Confira seu e-mail para confirmar o cadastro. Se já tem uma conta, entre ou recupere sua senha.');
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.add('show');
@@ -1016,42 +1133,50 @@ async function handleRegister(e) {
 // ============================================================
 // BOOT
 // ============================================================
-async function bootApp() {
-  const token = localStorage.getItem('token');
-  if (!token) {
-    document.getElementById('auth-screen').style.display = 'flex';
-    document.getElementById('app').classList.remove('visible');
-    return;
+function showLogin(message = '') {
+  sessionVersion++;
+  invalidateAllCache();
+  CATEGORIES = []; INCOME_TYPES = []; expenses = []; incomes = [];
+  expenseExceptions = []; expenseOverrides = []; incomeExceptions = []; incomeOverrides = [];
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-error').classList.remove('show');
+  const status = document.getElementById('login-status');
+  status.textContent = message;
+  status.hidden = !message;
+  toggleAuthForm('login');
+}
+
+async function bootApp(user) {
+  if (!user) {
+    try { ({ user } = await API._fetch('/auth/session')); }
+    catch (error) { return showLogin(error.status === 401 ? '' : error.message); }
   }
-
-  // Verify token (basic check — expiry)
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    if (payload.exp * 1000 < Date.now()) {
-      localStorage.removeItem('token');
-      location.reload();
-      return;
-    }
-  } catch {}
-
+  sessionVersion++;
+  invalidateAllCache();
   document.getElementById('auth-screen').style.display = 'none';
   document.getElementById('app').classList.add('visible');
-  document.getElementById('user-email').textContent = localStorage.getItem('userEmail') || '';
+  document.getElementById('user-email').textContent = user.email || '';
 
   await initApp();
 }
 
 async function initApp() {
+  const version = sessionVersion;
   setSyncBadge('warn');
   try {
-    [CATEGORIES, INCOME_TYPES] = await Promise.all([
+    const settings = await Promise.all([
       API.getCategories(),
       API.getIncomeTypes(),
     ]);
+    if (version !== sessionVersion) return;
+    [CATEGORIES, INCOME_TYPES] = settings;
     await loadYearData(viewYear);
+    if (version !== sessionVersion) return;
     render();
     setSyncBadge('ok');
   } catch (err) {
+    if (version !== sessionVersion) return;
     setSyncBadge('error');
     showToast('Erro ao carregar dados: ' + err.message, 'error');
   }
@@ -1062,6 +1187,7 @@ async function loadYearData(year) {
     ({ incomes, expenses, expenseExceptions, expenseOverrides, incomeExceptions, incomeOverrides } = yearCache[year]);
     return;
   }
+  const version = sessionVersion;
   const [inc, exp, expExc, expOvr, incExc, incOvr] = await Promise.all([
     API.getIncomes(),
     API.getExpenses(year),
@@ -1070,11 +1196,13 @@ async function loadYearData(year) {
     API.getIncomeExceptions(year),
     API.getIncomeOverrides(year),
   ]);
+  if (version !== sessionVersion) return;
   yearCache[year] = {
     incomes: inc, expenses: exp,
     expenseExceptions: expExc, expenseOverrides: expOvr,
     incomeExceptions: incExc, incomeOverrides: incOvr,
   };
+  if (year !== viewYear) return;
   incomes           = inc;
   expenses          = exp;
   expenseExceptions = expExc;
@@ -1162,6 +1290,15 @@ function getMonthExpenses(month, year) {
   const result = [];
   expenses.forEach(e => {
     if (!e.is_fixed) {
+      if (e.spread_installments && e.installments > 1) {
+        const offset = (year - e.year) * 12 + month - e.month;
+        if (offset >= 0 && offset < e.installments) {
+          const total = toCents(e.amount);
+          const cents = Math.floor(total / e.installments) + Number(offset < total % e.installments);
+          result.push({ ...e, month, year, amount: cents / 100, _installment: offset + 1 });
+        }
+        return;
+      }
       if (e.month === month && e.year === year) result.push(e);
       return;
     }
@@ -1215,8 +1352,12 @@ function getMonthIncomes(month, year) {
 
 function getCategoryColor(name) {
   const cat = CATEGORIES.find(c => c.name === name);
-  return cat ? cat.color : '#6b7280';
+  return /^#[0-9a-f]{6}$/i.test(cat?.color || '') ? cat.color : '#6b7280';
 }
+
+function toCents(amount) { return Math.round(Number(amount) * 100); }
+
+function sumAmounts(items) { return items.reduce((total, item) => total + toCents(item.amount), 0) / 100; }
 
 function getIncomeTypeLabel(typeId) {
   const t = INCOME_TYPES.find(t => t.id === typeId || t.label === typeId);
@@ -1230,9 +1371,9 @@ function renderDashboard() {
   const monthExp = getMonthExpenses(viewMonth, viewYear);
   const monthInc = getMonthIncomes(viewMonth, viewYear);
 
-  const totalIncome  = monthInc.reduce((s, i) => s + parseFloat(i.amount), 0);
-  const totalExpense = monthExp.reduce((s, e) => s + parseFloat(e.amount), 0);
-  const balance      = totalIncome - totalExpense;
+  const totalIncome  = sumAmounts(monthInc);
+  const totalExpense = sumAmounts(monthExp);
+  const balance      = (toCents(totalIncome) - toCents(totalExpense)) / 100;
   const savingsRate  = totalIncome > 0 ? ((balance / totalIncome) * 100).toFixed(1) : 0;
 
   // Stats
@@ -1256,11 +1397,11 @@ function renderDashboard() {
   `;
 
   // Chart — gastos por categoria
-  const catMap = {};
+  const catMap = new Map();
   monthExp.forEach(e => {
-    catMap[e.category] = (catMap[e.category] || 0) + parseFloat(e.amount);
+    catMap.set(e.category, (catMap.get(e.category) || 0) + toCents(e.amount));
   });
-  const catEntries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+  const catEntries = Array.from(catMap, ([name, cents]) => [name, cents / 100]).sort((a, b) => b[1] - a[1]);
 
   drawDonut(catEntries, totalExpense);
   renderChartLegend(catEntries, totalExpense);
@@ -1378,7 +1519,7 @@ function renderExpensesTab() {
     return;
   }
 
-  const total = data.reduce((s, e) => s + parseFloat(e.amount), 0);
+  const total = sumAmounts(data);
 
   body.innerHTML = `
     <table>
@@ -1396,7 +1537,7 @@ function renderExpensesTab() {
               ${!e.is_fixed && !e.is_credit ? '<span class="badge badge-gray">Variável</span>' : ''}
             </td>
             <td>${e.day || '—'}</td>
-            <td>${e.installments > 1 ? `${e.installments}x` : '—'}</td>
+            <td>${e._installment ? `${e._installment}/${e.installments}` : e.installments > 1 ? `${e.installments}x` : '—'}</td>
             <td class="mono">${fmtBRL(e.amount)}</td>
             <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text3)">${esc(e.obs || '')}</td>
             <td style="white-space:nowrap">
@@ -1422,7 +1563,7 @@ function renderExpensesTab() {
 // ============================================================
 function renderIncomesTab() {
   const data  = getMonthIncomes(viewMonth, viewYear);
-  const total = data.reduce((s, i) => s + parseFloat(i.amount), 0);
+  const total = sumAmounts(data);
   const body  = document.getElementById('incomes-table-body');
 
   if (!data.length) {
@@ -1466,14 +1607,14 @@ function renderAnnual() {
   const months = Array.from({ length: 12 }, (_, m) => {
     const mInc  = getMonthIncomes(m, viewYear);
     const mExp  = getMonthExpenses(m, viewYear);
-    const totalInc = mInc.reduce((s, i) => s + parseFloat(i.amount), 0);
-    const totalExp = mExp.reduce((s, e) => s + parseFloat(e.amount), 0);
-    return { m, totalInc, totalExp, balance: totalInc - totalExp };
+    const totalInc = sumAmounts(mInc);
+    const totalExp = sumAmounts(mExp);
+    return { m, totalInc, totalExp, balance: (toCents(totalInc) - toCents(totalExp)) / 100 };
   });
 
-  const yearInc = months.reduce((s, m) => s + m.totalInc, 0);
-  const yearExp = months.reduce((s, m) => s + m.totalExp, 0);
-  const yearBal = yearInc - yearExp;
+  const yearInc = months.reduce((s, m) => s + toCents(m.totalInc), 0) / 100;
+  const yearExp = months.reduce((s, m) => s + toCents(m.totalExp), 0) / 100;
+  const yearBal = (toCents(yearInc) - toCents(yearExp)) / 100;
 
   body.innerHTML = `
     <table>
@@ -1522,7 +1663,7 @@ function renderSettings() {
     ? CATEGORIES.map(c => `
         <div class="settings-item">
           <div class="left">
-            <span class="color-swatch" style="background:${c.color}"></span>
+            <span class="color-swatch" style="background:${getCategoryColor(c.name)}"></span>
             <span>${esc(c.name)}</span>
           </div>
           <button class="btn-icon" onclick="deleteCategory('${c.id}')">🗑️</button>
@@ -1566,11 +1707,13 @@ function openExpenseModal(id) {
 
   if (id) {
     // Use projected data (includes overrides) for the current view month
-    const e = getMonthExpenses(viewMonth, viewYear).find(x => x.id === id) || expenses.find(x => x.id === id);
+    const original = expenses.find(x => x.id === id);
+    const e = original?.spread_installments ? original : getMonthExpenses(viewMonth, viewYear).find(x => x.id === id) || original;
     if (e) {
       document.getElementById('exp-name').value         = e.name;
       document.getElementById('exp-amount').value       = e.amount;
-      document.getElementById('exp-category').value     = e.category;
+      if (!CATEGORIES.some(category => category.name === e.category)) sel.add(new Option(e.category, e.category));
+      sel.value = e.category;
       document.getElementById('exp-day').value          = e.day || '';
       document.getElementById('exp-installments').value = e.installments || 1;
       document.getElementById('exp-obs').value          = e.obs || '';
@@ -1600,15 +1743,14 @@ async function saveExpense() {
   const is_fixed     = document.getElementById('exp-fixed').checked;
   const is_credit    = document.getElementById('exp-credit').checked;
 
-  if (!name || isNaN(amount) || !category) {
+  if (!name || !Number.isFinite(amount) || amount <= 0 || !category) {
     showToast('Preencha nome, valor e categoria', 'error');
     return;
   }
 
   if (editingExpenseId) {
     const original = expenses.find(e => e.id === editingExpenseId);
-    const isProjected = original && (original.month !== viewMonth || original.year !== viewYear);
-    if (isProjected) {
+    if (original?.is_fixed) {
       closeModal('modal-expense');
       showFixedScopeModal('edit', 'expense', editingExpenseId, name,
         { name, amount, category, is_fixed, is_credit, installments, day, obs });
@@ -1617,7 +1759,7 @@ async function saveExpense() {
     setSyncBadge('warn');
     try {
       await API.updateExpense(editingExpenseId, { name, amount, category, is_fixed, is_credit, installments, day, obs });
-      invalidateCache(viewYear);
+      invalidateAllCache();
       await reloadCurrentYear();
       setSyncBadge('ok');
       showToast('Gasto atualizado');
@@ -1650,12 +1792,12 @@ async function deleteExpense(id) {
     showFixedScopeModal('delete', 'expense', id, expense.name, null);
     return;
   }
-  if (!confirm('Excluir este gasto?')) return;
+  if (!confirm(expense?.spread_installments ? 'Excluir a compra e todas as parcelas?' : 'Excluir este gasto?')) return;
   setSyncBadge('warn');
   try {
     await API.deleteExpense(id);
     expenses = expenses.filter(e => e.id !== id);
-    invalidateCache(viewYear);
+    invalidateAllCache();
     setSyncBadge('ok');
     showToast('Gasto excluído');
     render();
@@ -1677,7 +1819,8 @@ function openIncomeModal(id) {
     if (i) {
       document.getElementById('inc-name').value   = i.name;
       document.getElementById('inc-amount').value = i.amount;
-      document.getElementById('inc-type').value   = i.type_id;
+      if (!INCOME_TYPES.some(type => type.id === i.type_id)) sel.add(new Option(getIncomeTypeLabel(i.type_id), i.type_id));
+      sel.value = i.type_id;
     }
   } else {
     document.getElementById('inc-name').value   = '';
@@ -1691,15 +1834,15 @@ async function saveIncome() {
   const amount  = parseFloat(document.getElementById('inc-amount').value);
   const type_id = document.getElementById('inc-type').value;
 
-  if (!name || isNaN(amount)) {
+  if (!name || !Number.isFinite(amount) || amount <= 0 || !type_id) {
     showToast('Preencha nome e valor', 'error');
     return;
   }
 
   if (editingIncomeId) {
     const original   = incomes.find(i => i.id === editingIncomeId);
-    const isProjected = original && (original.month !== viewMonth || original.year !== viewYear);
-    if (isProjected) {
+    const type = INCOME_TYPES.find(t => t.id === original?.type_id);
+    if (type?.behavior === 'recurring') {
       closeModal('modal-income');
       showFixedScopeModal('edit', 'income', editingIncomeId, name, { name, amount, type_id });
       return;
@@ -1960,7 +2103,9 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
 // ============================================================
 // BOOT
 // ============================================================
-bootApp();
+localStorage.removeItem('token');
+localStorage.removeItem('userEmail');
+if (!openRecoveryLink()) bootApp();
 </script>
 </body>
 </html>
