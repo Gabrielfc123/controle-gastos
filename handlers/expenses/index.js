@@ -1,8 +1,9 @@
+const { randomUUID } = require('node:crypto');
 const { requireAuth, sendAuthError } = require('../../lib/auth');
 const { requireFields, sendError } = require('../../lib/validate');
 const { expenseChanges } = require('../../lib/expenses');
 const { sendExpensePaymentError } = require('../../lib/expense-payments');
-const { expenseColumns, listExpenses } = require('../../lib/list');
+const { expenseSelect, listExpenses, readExpense } = require('../../lib/list');
 
 module.exports = async function handler(req, res) {
   let user;
@@ -20,10 +21,13 @@ module.exports = async function handler(req, res) {
     if (req.method === 'POST') {
       const body = req.body || {};
       requireFields(body, ['name', 'amount', 'category', 'month', 'year']);
+      const { privacy } = user;
+      const record = { ...expenseChanges(body), user_id: userId };
+      const stored = privacy ? privacy.sealFields('expenses', { id: randomUUID(), obs: '', ...record }) : record;
       const { data, error } = await supabase.from('expenses')
-        .insert({ ...expenseChanges(body), user_id: userId }).select(expenseColumns).single();
+        .insert(stored).select(expenseSelect(privacy, 'expenses')).single();
       if (error) return sendExpensePaymentError(res, error);
-      return res.status(201).json(data);
+      return res.status(201).json(readExpense(privacy, 'expenses', data, userId));
     }
   } catch (error) {
     return sendError(res, error);

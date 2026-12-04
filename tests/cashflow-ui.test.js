@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 
 function cashflowContext() {
-  const script = fs.readFileSync('frontend/app.js', 'utf8');
+  const script = fs.readFileSync('frontend/app.js', 'utf8').replaceAll('\r\n', '\n');
   const nodes = new Map();
   const context = vm.createContext({
     URLSearchParams,

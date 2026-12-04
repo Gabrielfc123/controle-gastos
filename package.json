@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node server.js",
     "build": "node scripts/build-frontend.js",
-    "test": "node --test tests/release.test.js tests/database-access.test.js tests/cashflow*.test.js tests/investment*.test.js",
+    "test": "node --test tests/release.test.js tests/database-access.test.js tests/cashflow*.test.js tests/investment*.test.js tests/financial-encryption*.test.js",
     "test:browser": "npm run build && node --test tests/browser.test.js",
     "test:integration": "node tests/api.test.js"
   },
@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",
+    "pg": "8.23.1",
     "playwright": "^1.65.2"
   }
 }

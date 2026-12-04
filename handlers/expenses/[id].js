@@ -2,7 +2,7 @@ const { requireAuth, sendAuthError } = require('../../lib/auth');
 const { checkOwnership, requireUuid, sendError } = require('../../lib/validate');
 const { expenseChanges } = require('../../lib/expenses');
 const { sendExpensePaymentError } = require('../../lib/expense-payments');
-const { expenseColumns } = require('../../lib/list');
+const { expenseSelect, readExpense } = require('../../lib/list');
 
 module.exports = async function handler(req, res) {
   let user;
@@ -13,16 +13,24 @@ module.exports = async function handler(req, res) {
   try {
     const id = requireUuid(req.query.id, 'id');
     if (req.method === 'PUT') {
-      const existing = await checkOwnership(supabase, 'expenses', id, userId);
-      const updates = expenseChanges(req.body || {}, existing);
-      if (!Object.keys(updates).length) {
-        const { installment_end_year, ...expense } = existing;
-        return res.status(200).json(expense);
+      const { privacy } = user;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const storedExpense = await checkOwnership(supabase, 'expenses', id, userId);
+        const existing = readExpense(privacy, 'expenses', storedExpense, userId);
+        const updates = expenseChanges(req.body || {}, existing);
+        if (!Object.keys(updates).length) {
+          const { installment_end_year, ...expense } = existing;
+          return res.status(200).json(expense);
+        }
+        const stored = privacy ? privacy.sealFields('expenses', updates, existing) : updates;
+        const mutation = supabase.from('expenses').update(stored).eq('id', id).eq('user_id', userId);
+        const scoped = privacy ? mutation.eq('financial_revision', storedExpense.financial_revision) : mutation;
+        const selected = scoped.select(expenseSelect(privacy, 'expenses'));
+        const { data, error } = await (privacy ? selected.maybeSingle() : selected.single());
+        if (error) return sendExpensePaymentError(res, error);
+        if (data) return res.status(200).json(readExpense(privacy, 'expenses', data, userId));
       }
-      const { data, error } = await supabase.from('expenses').update(updates)
-        .eq('id', id).eq('user_id', userId).select(expenseColumns).single();
-      if (error) return sendExpensePaymentError(res, error);
-      return res.status(200).json(data);
+      return res.status(409).json({ error: 'O gasto foi atualizado. Tente novamente.' });
     }
 
     if (req.method === 'DELETE') {
