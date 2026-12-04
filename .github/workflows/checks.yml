@@ -32,3 +32,34 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm audit --omit=dev --audit-level=high
+
+  integration:
+    name: Supabase integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start isolated Supabase and test the API
+        run: |
+          set -euo pipefail
+          staging="$RUNNER_TEMP/controle-gastos-homolog"
+          mkdir -p "$staging"
+          supabase() { npx --yes supabase@3.5.0 "$@"; }
+          supabase init --workdir "$staging"
+          mkdir -p "$staging/supabase/migrations"
+          cp supabase/migrations.sql "$staging/supabase/migrations/20260101000000_base.sql"
+          cp supabase/migrations_v2.sql "$staging/supabase/migrations/20260101000001_recorrencias.sql"
+          cp supabase/migrations_v3.sql "$staging/supabase/migrations/20260101000002_validacoes.sql"
+          cp supabase/migrations_v4.sql "$staging/supabase/migrations/20260101000003_categorias.sql"
+          cp supabase/migrations/*.sql "$staging/supabase/migrations/"
+          trap 'supabase stop --workdir "$staging" --no-backup' EXIT
+          supabase start --workdir "$staging" -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,realtime,storage-api,supavisor,postgres-meta
+          supabase status --workdir "$staging" -o json > "$RUNNER_TEMP/controle-gastos-supabase.json"
+          node scripts/check-supabase-integration.js "$RUNNER_TEMP/controle-gastos-supabase.json"

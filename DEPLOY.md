@@ -2,7 +2,7 @@
 
 ## Fluxo de entrega
 
-- Abra cada mudança em uma branch de trabalho e envie um pull request para `main`. O check **Build and tests** é obrigatório. Ele instala as dependências pelo lockfile, executa os testes, instala o Chromium, verifica o build com Playwright e audita as dependências de produção.
+- Abra cada mudança em uma branch de trabalho e envie um pull request para `main`. Exija os checks **Build and tests** e **Supabase integration**. O primeiro roda build, Playwright e auditoria. O segundo aplica todas as migrações em um Supabase descartável no runner e verifica Auth, PostgREST e isolamento com duas contas fictícias.
 - Use o Preview da Vercel para homologar o PR. Configure somente as credenciais do Supabase de homologação no ambiente Preview. Antes de executar testes de integração, confirme a identidade do projeto e use duas contas descartáveis.
 - Após validar o PR, integre a mudança em `main`. A integração Git da Vercel usa essa branch para preparar o deploy de produção. Registre no PR o SHA do deploy e o resultado da verificação. Quando a publicação estiver em etapas, promova o build verificado; depois, confira o domínio oficial.
 - Em uma entrega com migração, confirme o backup e aplique as mudanças compatíveis no banco do ambiente antes de ativar o build que depende delas. Compare a estrutura e o histórico já aplicado antes de habilitar `supabase db push` automático. [Migrações no Supabase](https://supabase.com/docs/guides/deployment/database-migrations)
