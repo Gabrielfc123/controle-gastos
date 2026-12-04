@@ -1,5 +1,5 @@
 const { expenseFields } = require('../../lib/expenses');
-const { listYearRows, expenseOverrideColumns } = require('../../lib/list');
+const { listYearRows, expenseOverrideColumns, readExpense } = require('../../lib/list');
 const { paymentChanges, sendExpensePaymentError } = require('../../lib/expense-payments');
 const { requireAuth, sendAuthError } = require('../../lib/auth');
 const { requireFields, requireUuid, requireValidMonth, requireValidYear, sendError } = require('../../lib/validate');
@@ -15,7 +15,7 @@ module.exports = async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
-      const { data, error } = await listYearRows(supabase, 'expense_overrides', user.userId, req.query.year, expenseOverrideColumns);
+      const { data, error } = await listYearRows(supabase, 'expense_overrides', user.userId, req.query.year, expenseOverrideColumns, user.privacy);
       if (error) return sendError(res, error);
       return res.status(200).json(data);
     } catch (error) {
@@ -50,14 +50,16 @@ module.exports = async function handler(req, res) {
         ...paymentChanges(body),
       };
 
+      const { privacy } = user;
+      const stored = privacy ? privacy.sealFields('expense_overrides', record) : record;
       const { data, error } = await supabase
         .from('expense_overrides')
-        .upsert(record, { onConflict: 'expense_id,month,year' })
+        .upsert(stored, { onConflict: 'expense_id,month,year' })
         .select()
         .single();
 
       if (error) return sendExpensePaymentError(res, error);
-      return res.status(201).json(data);
+      return res.status(201).json(readExpense(privacy, 'expense_overrides', data, user.userId));
     } catch (err) {
       return sendError(res, err);
     }

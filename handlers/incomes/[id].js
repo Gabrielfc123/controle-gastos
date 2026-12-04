@@ -1,6 +1,7 @@
 const { requireAuth, sendAuthError } = require('../../lib/auth');
 const { checkOwnership, requirePositiveNumber, requireText, requireUuid, sendError } = require('../../lib/validate');
 const { incomeColumns } = require('../../lib/list');
+const { financialColumns, openFinancialRow } = require('../../lib/financial-encryption');
 
 module.exports = async function handler(req, res) {
   let user;
@@ -24,29 +25,25 @@ module.exports = async function handler(req, res) {
     const { name, amount, type_id } = req.body || {};
     const updates = {};
     try {
+      const { privacy } = user;
       if (name !== undefined) updates.name = requireText(name, 'name', 150);
       if (amount !== undefined) updates.amount = requirePositiveNumber(amount, 'amount');
       if (type_id !== undefined && type_id !== existing.type_id) {
         updates.type_id = requireUuid(type_id, 'type_id');
-        await checkOwnership(supabase, 'income_types', updates.type_id, user.userId);
+        await checkOwnership(supabase, 'income_types', updates.type_id, userId);
       }
+      if (!Object.keys(updates).length) {
+        const { request_key, request_fingerprint, ...income } = existing;
+        return res.status(200).json(openFinancialRow(privacy, 'incomes', income, userId));
+      }
+      const stored = privacy ? privacy.sealFields('incomes', updates, existing) : updates;
+      const { data, error } = await supabase.from('incomes').update(stored)
+        .eq('id', id).eq('user_id', userId).select(financialColumns(privacy, 'incomes', incomeColumns)).single();
+      if (error) return sendError(res, error);
+      return res.status(200).json(openFinancialRow(privacy, 'incomes', data, userId));
     } catch (error) {
       return sendError(res, error);
     }
-    if (!Object.keys(updates).length) {
-      const { request_key, request_fingerprint, ...income } = existing;
-      return res.status(200).json(income);
-    }
-
-    const { data, error } = await supabase
-      .from('incomes')
-      .update(updates)
-      .eq('id', id).eq('user_id', user.userId)
-      .select(incomeColumns)
-      .single();
-
-    if (error) return sendError(res, error);
-    return res.status(200).json(data);
   }
 
   if (req.method === 'DELETE') {

@@ -288,7 +288,7 @@ test('confirmation and recovery redirect to the configured site and recovery tok
 });
 
 function frontendContext() {
-  const script = fs.readFileSync('frontend/app.js', 'utf8');
+  const script = fs.readFileSync('frontend/app.js', 'utf8').replaceAll('\r\n', '\n');
   const context = vm.createContext({
     location: { hash: '', pathname: '/' }, URLSearchParams,
     document: { querySelectorAll: () => [], querySelector: () => ({ classList: { add() {} } }),
