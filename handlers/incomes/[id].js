@@ -10,7 +10,7 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     return sendAuthError(res, error);
   }
-  const { supabase } = user;
+  const { supabase, userId } = user;
 
   const { id } = req.query;
 
