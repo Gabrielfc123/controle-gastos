@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F3F5FA">
+  <title>Design system | Controle de Gastos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas: #f3f5fa;
+      --ink: #20243a;
+      --secondary: #515a70;
+      --rule: #d8dcea;
+      --action: #4b43ce;
+      --font-ui: Inter, "Segoe UI", sans-serif;
+      --radius-control: .5rem;
+      --radius-panel: .75rem;
+      --radius-dialog: 1rem;
+      color-scheme: light;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 1rem/1.5 var(--font-ui); }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--focus, var(--action)); outline-offset: 3px; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
+    button, input, select, textarea { font: inherit; }
+    button, select, summary { cursor: pointer; }
+    button, a, select, summary { touch-action: manipulation; }
+    a { color: var(--action); text-underline-offset: .2em; }
+    .wrap { width: min(100% - 3rem, 86rem); margin-inline: auto; }
+    .skip { position: absolute; z-index: 2; left: 1rem; top: .5rem; padding: .6rem; background: white; transform: translateY(-150%); }
+    .skip:focus { transform: none; }
+    .mast { border-bottom: 1px solid var(--rule); }
+    .mast .wrap { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 4rem; }
+    .brand { display: inline-flex; gap: .65rem; align-items: center; font-size: .875rem; font-weight: 700; }
+    .mark { display: grid; gap: .16rem; align-content: center; width: 1.75rem; height: 1.75rem; padding: .35rem; border-radius: .45rem; background: var(--primary, var(--action)); color: var(--on-primary, #fff); }
+    .mark i { display: block; height: 2px; background: currentColor; border-radius: 2px; }
+    .mark i:nth-child(2) { width: 70%; }
+    .mark i:nth-child(3) { width: 45%; }
+    .mast a { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; font-weight: 600; }
+    .intro { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding-block: 2.6rem 1.7rem; }
+    .intro h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 700; letter-spacing: -.065em; }
+    .intro p { color: var(--secondary); margin-top: .5rem; max-width: 52ch; }
+    .controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+    .controls label { font-size: .75rem; font-weight: 700; color: var(--secondary); }
+    .controls select { display: block; margin-top: .25rem; background: #fff; color: var(--ink); border: 1px solid #7b859e; border-radius: var(--radius-control); min-height: 44px; padding: .35rem .6rem; }
+    .preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+    .preview-grid.solo { grid-template-columns: minmax(0, 62rem); justify-content: center; }
+    .preview { min-width: 0; margin: 0; }
+    .preview figcaption { display: flex; justify-content: space-between; gap: 1rem; margin: 0 .15rem .55rem; font-size: .8125rem; font-weight: 700; }
+    .theme {
+      --page: #f3f5fa;
+      --surface: #fff;
+      --text: #20243a;
+      --muted: #515a70;
+      --border: #dce0eb;
+      --field-border: #7a849d;
+      --primary: #4b43ce;
+      --primary-hover: #3d35aa;
+      --on-primary: #fff;
+      --link: #4b43ce;
+      --focus: #4b43ce;
+      --tint: #eeedff;
+      --fixed: #544bd1;
+      --variable: #3e738e;
+      --positive: #17684f;
+      --attention: #8a5015;
+      --error: #a33749;
+      --scrim: #101529a0;
+      color-scheme: light;
+    }
+    .theme[data-theme="dark"] {
+      --page: #0e1321;
+      --surface: #181f31;
+      --text: #edf0fb;
+      --muted: #aeb9d1;
+      --border: #323d56;
+      --field-border: #7786a6;
+      --primary: #b5b2ff;
+      --primary-hover: #cfcdff;
+      --on-primary: #1c1942;
+      --link: #c2c0ff;
+      --focus: #b5b2ff;
+      --tint: #282747;
+      --fixed: #a6a1fb;
+      --variable: #7fbcd3;
+      --positive: #75d9b5;
+      --attention: #f5c179;
+      --error: #ffa5b2;
+      color-scheme: dark;
+    }
+    .artboard { background: var(--page); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-dialog); container-type: inline-size; }
+    .appbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem .75rem; padding: .5rem 1.1rem; background: var(--surface); border-radius: var(--radius-dialog) var(--radius-dialog) 0 0; border-bottom: 1px solid var(--border); }
+    .appbar .brand { font-size: .8125rem; }
+    .appbar .mark { width: 1.4rem; height: 1.4rem; padding: .28rem; gap: .13rem; }
+    .appnav { display: flex; gap: .25rem; }
+    .appnav button { min-height: 44px; border: 0; padding: .35rem .6rem; background: transparent; color: var(--muted); border-radius: var(--radius-control); font-size: .8125rem; font-weight: 600; }
+    .appnav button:hover, .appnav button[aria-pressed="true"] { background: var(--tint); color: var(--link); }
+    .screen { padding: 1.15rem; display: grid; gap: .875rem; }
+    .screen-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; }
+    .screen-title h2 { font-size: clamp(1.3rem, 5cqi, 1.85rem); letter-spacing: -.04em; }
+    .screen-title p { margin-top: .2rem; color: var(--muted); font-size: .8125rem; }
+    .primary, .secondary-button { min-height: 44px; border: 1px solid transparent; border-radius: var(--radius-control); padding: .43rem .68rem; font-size: .8125rem; font-weight: 700; }
+    .primary { background: var(--primary); color: var(--on-primary); }
+    .primary:hover { background: var(--primary-hover); }
+    .secondary-button { background: var(--surface); border-color: var(--field-border); color: var(--text); }
+    .secondary-button:hover { border-color: var(--link); color: var(--link); }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); padding: .9rem; min-width: 0; }
+    .panel h3 { font-size: 1rem; letter-spacing: -.02em; }
+    .numeric { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 1rem; }
+    .amount-label, .split dt, .metrics dt { color: var(--muted); font-size: .8125rem; }
+    .main-amount { font-size: clamp(1.3rem, 5.2cqi, 2rem); letter-spacing: -.055em; font-weight: 500; line-height: 1.2; margin-top: .16rem; }
+    .breakdown { align-self: stretch; padding-left: 1rem; border-left: 1px solid var(--border); }
+    .composition { display: flex; height: .45rem; gap: .2rem; border-radius: 4px; overflow: hidden; margin-block: .3rem .5rem; }
+    .composition i:first-child { background: var(--fixed); }
+    .composition i:last-child { background: var(--variable); }
+    .split > div { display: flex; justify-content: space-between; gap: .25rem .5rem; }
+    .split dt::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .35rem; border-radius: .13rem; background: var(--fixed); }
+    .split div:last-child dt::before { background: var(--variable); }
+    .split dd { font-size: .8125rem; }
+    .entries { padding: 0; overflow: clip; }
+    .entries-header { padding: .8rem .9rem .6rem; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; }
+    .entries-header span { color: var(--muted); font-size: .75rem; }
+    .filters { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: .55rem; padding: 0 .9rem .75rem; }
+    .filters label, .expense-form label { display: block; font-size: .75rem; font-weight: 700; color: var(--muted); }
+    .filters input, .filters select, .expense-form input:not([type="checkbox"]), .expense-form select, .expense-form textarea {
+      display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: .14rem; padding: .35rem .45rem;
+      background: var(--surface); border: 1px solid var(--field-border); border-radius: var(--radius-control); color: var(--text); font-size: .8125rem;
+    }
+    .filters input::placeholder { color: var(--muted); }
+    .filters select:hover, .filters input:hover { border-color: var(--link); }
+    .list { list-style: none; padding: 0; margin: 0; }
+    .list li { border-top: 1px solid var(--border); }
+    .record { border: 0; text-align: left; width: 100%; min-height: 44px; padding: .52rem .9rem; background: transparent; color: var(--text); display: flex; justify-content: space-between; align-items: center; gap: .55rem; }
+    .record:hover, .record:focus-visible { background: var(--tint); }
+    .record:focus-visible { outline-offset: -3px; }
+    .record-arrow { flex: 0 0 .42rem; width: .42rem; height: .42rem; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); color: var(--muted); margin-right: .15rem; }
+    .record-name { display: block; font-weight: 700; font-size: .875rem; overflow-wrap: anywhere; }
+    .record-meta { display: block; color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+    .record-value { margin-left: auto; text-align: right; font-size: .875rem; }
+    .record-value small { display: block; color: var(--muted); font-size: .75rem; white-space: normal; }
+    .results { padding: .55rem .9rem; color: var(--muted); font-size: .75rem; border-top: 1px solid var(--border); }
+    .empty { margin: 0 .9rem .7rem; color: var(--muted); font-size: .875rem; }
+    .clear { margin: 0 .9rem .75rem; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
+    .metrics dd { font-size: clamp(.8rem, 2.45cqi, 1.15rem); font-weight: 500; margin-top: .2rem; }
+    .metrics .balance { color: var(--positive); }
+    .categories { display: grid; gap: .38rem; margin-top: .65rem; }
+    .category { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .15rem .55rem; font-size: .8125rem; }
+    .category span:last-of-type { color: var(--muted); min-width: 3.25rem; text-align: right; }
+    .track { grid-column: 1 / -1; border-radius: .5rem; height: .34rem; background: var(--border); }
+    .track i { display: block; height: 100%; border-radius: inherit; background: var(--fixed); }
+    .dashboard-lists { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .dashboard-lists .entries-header { align-items: start; flex-direction: column; }
+    .specimens { padding-block: 2.25rem 3rem; scroll-margin-top: 1rem; }
+    .specimens > h2 { font-size: 1.5rem; letter-spacing: -.04em; margin-bottom: .8rem; }
+    .foundations { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 1rem; }
+    .type-samples, .palette { background: #fff; border: 1px solid var(--rule); border-radius: var(--radius-panel); padding: 1rem; }
+    .type-samples dt, .palette dt, .type-samples small { color: var(--secondary); font-size: .8125rem; }
+    .type-samples > div + div { border-top: 1px solid var(--rule); margin-top: .75rem; padding-top: .75rem; }
+    .type-samples dd { font-size: clamp(1.35rem, 3vw, 2rem); letter-spacing: -.04em; font-weight: 700; }
+    .type-samples .numeric { font-weight: 500; }
+    .palette { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem .9rem; }
+    .palette dd { display: grid; gap: .15rem; margin-top: .25rem; }
+    .swatch { display: flex; align-items: center; gap: .35rem; font-size: .75rem; }
+    .swatch i { display: block; width: 1rem; height: 1rem; border-radius: .25rem; border: 1px solid var(--rule); background: var(--sample); }
+    dialog { width: min(33rem, 100% - 1.5rem); max-height: calc(100% - 1.5rem); padding: 1.15rem; border-radius: var(--radius-dialog); border: 1px solid var(--border); background: var(--surface); color: var(--text); overscroll-behavior: contain; }
+    dialog::backdrop { background: var(--scrim); }
+    .dialog-head { display: flex; justify-content: space-between; align-items: start; gap: .75rem; margin-bottom: .85rem; }
+    .dialog-head h2 { font-size: 1.25rem; padding-top: .4rem; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .detail-grid dt { color: var(--muted); font-size: .8125rem; }
+    .detail-grid dd { margin-top: .15rem; font-weight: 600; }
+    .expense-form { display: grid; gap: .7rem; }
+    .form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+    .expense-form label.check { display: flex; align-items: center; gap: .4rem; min-height: 44px; }
+    .expense-form details { border-top: 1px solid var(--border); }
+    .expense-form summary { padding-block: .67rem; font-size: .875rem; font-weight: 700; }
+    .extra-fields { display: grid; gap: .6rem; }
+    .field-hint, .form-status { color: var(--muted); font-size: .8125rem; }
+    .expense-form [aria-invalid="true"] { border-color: var(--error); }
+    .field-error { color: var(--error); font-size: .8125rem; margin-top: .25rem; }
+    @container (max-width: 29rem) {
+      .summary { grid-template-columns: 1fr; gap: .65rem; }
+      .breakdown { border-left: 0; border-top: 1px solid var(--border); padding: .45rem 0 0; }
+      .split { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+      .split > div { display: grid; gap: .1rem; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .metrics dd { font-size: .9375rem; }
+      .dashboard-lists { grid-template-columns: 1fr; }
+    }
+    @container (max-width: 32rem) {
+      .filters { grid-template-columns: 1fr 1fr; }
+    }
+    @container (max-width: 23rem) {
+      .screen, .appbar { padding-inline: .7rem; }
+    }
+    @media (max-width: 61rem) {
+      .preview-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 44rem) {
+      .wrap { width: calc(100% - 1.5rem); }
+      .intro { padding-top: 1.5rem; }
+      .foundations { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 24rem) {
+      .palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .controls { gap: .5rem; }
+      .controls select { max-width: 100%; }
+      .form-pair, .detail-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <header class="mast">
+    <div class="wrap">
+      <span class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Controle de Gastos</span>
+      <a href="#fundamentos">Cores e tipografia</a>
+    </div>
+  </header>
+  <main class="wrap" id="conteudo">
+    <div class="intro">
+      <div>
+        <h1>Design system</h1>
+        <p>Compare os temas com os mesmos lançamentos fictícios e explore os detalhes de cada gasto.</p>
+      </div>
+      <div class="controls">
+        <label>Tela
+          <select id="screen-select"><option value="gastos">Gastos</option><option value="dashboard">Dashboard</option></select>
+        </label>
+        <label>Aparência
+          <select id="theme-select"><option value="both">Lado a lado</option><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Seguir dispositivo</option></select>
+        </label>
+      </div>
+    </div>
+    <div class="preview-grid" id="previews">
+      <figure class="preview" data-preview="light">
+        <figcaption>Modo claro</figcaption>
+        <div class="artboard theme" data-theme="light"></div>
+      </figure>
+      <figure class="preview" data-preview="dark">
+        <figcaption>Modo escuro</figcaption>
+        <div class="artboard theme" data-theme="dark"></div>
+      </figure>
+    </div>
+
+    <section class="specimens" id="fundamentos" aria-labelledby="fundamentos-titulo">
+      <h2 id="fundamentos-titulo">Cores e tipografia</h2>
+      <div class="foundations">
+        <dl class="type-samples">
+          <div><dt>Inter · títulos e interface</dt><dd>Gastos do mês</dd><small>Descrição, categorias e navegação</small></div>
+          <div><dt>Inter · valores tabulares</dt><dd class="numeric">R$ 5.547,00</dd><small>Moeda, percentuais e parcelas</small></div>
+        </dl>
+        <dl class="palette" id="palette"></dl>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="theme" id="example-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <h2 id="dialog-title"></h2>
+      <form method="dialog"><button class="secondary-button" autofocus>Fechar</button></form>
+    </div>
+    <div id="dialog-body"></div>
+  </dialog>
+
+  <template id="expense-form-template">
+    <form class="expense-form">
+      <label for="example-description">Descrição
+        <input id="example-description" name="description" required maxlength="120" placeholder="Ex.: Supermercado">
+      </label>
+      <div class="form-pair">
+        <div>
+          <label for="example-amount">Valor total (R$)</label>
+          <input id="example-amount" name="amount" required inputmode="decimal" aria-describedby="amount-error" placeholder="0,00">
+          <p class="field-error" id="amount-error" hidden>Informe um valor acima de zero, como 125,90.</p>
+        </div>
+        <label for="example-category">Categoria
+          <select id="example-category" name="category" required>
+            <option value="">Selecione</option><option>Alimentação</option><option>Moradia</option><option>Tecnologia</option><option>Outros</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-pair">
+        <label for="example-fixed">Recorrência
+          <select id="example-fixed" name="recurrence"><option value="variable">Avulso</option><option value="fixed">Fixo mensal</option></select>
+        </label>
+        <label for="example-plan">Pagamento
+          <select id="example-plan" name="payment"><option value="single">À vista</option><option value="installments">Parcelado</option></select>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" name="onCard"> Cartão de crédito</label>
+      <div id="installment-field" hidden>
+        <label for="example-installments">Número de parcelas
+          <input id="example-installments" name="installments" type="number" min="2" max="360" value="4" disabled>
+        </label>
+        <p class="field-hint" id="installment-estimate" role="status"></p>
+      </div>
+      <p class="field-hint" id="recurrence-hint" role="status"></p>
+      <details>
+        <summary>Mais detalhes</summary>
+        <div class="extra-fields">
+          <label for="example-day">Dia do mês (opcional)
+            <input id="example-day" name="day" type="number" min="1" max="31">
+          </label>
+          <label for="example-note">Observação (opcional)
+            <textarea id="example-note" name="note" rows="2" maxlength="250"></textarea>
+          </label>
+        </div>
+      </details>
+      <div><button class="primary" type="submit">Testar cadastro</button></div>
+      <p class="form-status" role="status"></p>
+    </form>
+  </template>
+
+  <script>
+    const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+    const formatMonth = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const formatDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'UTC' });
+    const monthName = formatMonth.format(new Date(Date.UTC(2026, 10, 1)));
+    const records = [
+      { name: 'Supermercado', category: 'Alimentação', day: 26, cents: 38470, fixed: false, card: true },
+      { name: 'Farmácia', category: 'Saúde', day: 23, cents: 8240, fixed: false, card: false },
+      { name: 'Internet', category: 'Serviços', day: 18, cents: 12990, fixed: true, card: true },
+      { name: 'Notebook', category: 'Tecnologia', day: 12, cents: 250000, fixed: false, card: true, installment: '3 de 4', total: 1000000 },
+      { name: 'Aluguel', category: 'Moradia', day: 5, cents: 245000, fixed: true, card: false }
+    ];
+    const sum = rows => rows.reduce((total, row) => total + row.cents, 0);
+    const total = sum(records);
+    const fixed = sum(records.filter(row => row.fixed));
+    const variable = total - fixed;
+    const income = 925000;
+    const balance = income - total;
+    const currency = cents => money.format(cents / 100);
+    const visualizations = document.querySelector('#previews');
+    const screen = document.querySelector('#screen-select');
+    const appearance = document.querySelector('#theme-select');
+    const system = window.matchMedia('(prefers-color-scheme: dark)');
+    const dialog = document.querySelector('#example-dialog');
+    const dialogTitle = dialog.querySelector('#dialog-title');
+    const dialogBody = dialog.querySelector('#dialog-body');
+
+    function renderAppearance() {
+      const view = appearance.value === 'system' ? (system.matches ? 'dark' : 'light') : appearance.value;
+      visualizations.classList.toggle('solo', view !== 'both');
+      for (const preview of visualizations.querySelectorAll('.preview')) {
+        preview.hidden = view !== 'both' && preview.dataset.preview !== view;
+      }
+    }
+
+    function recordItem(row, showTotal = false) {
+      const extras = row.installment
+        ? `<small>${row.installment}${showTotal ? ` · Total ${currency(row.total)}` : ''}</small>`
+        : '';
+      return `<li><button class="record" type="button" data-record="${records.indexOf(row)}">
+        <span><span class="record-name">${row.name}</span><span class="record-meta">${row.category} · ${row.fixed ? 'Fixo' : 'Variável'}</span></span>
+        <span class="numeric record-value">${currency(row.cents)}${extras}</span>
+        <span class="record-arrow" aria-hidden="true"></span>
+      </button></li>`;
+    }
+
+    function composition() {
+      return `<div class="composition" aria-hidden="true"><i style="width:${100 * fixed / total}%"></i><i style="width:${100 * variable / total}%"></i></div>
+        <dl class="split">
+          <div><dt>Fixos</dt><dd class="numeric">${currency(fixed)}</dd></div>
+          <div><dt>Variáveis</dt><dd class="numeric">${currency(variable)}</dd></div>
+        </dl>`;
+    }
+
+    function expenses() {
+      return `<div class="screen-title">
+          <div><h2>Gastos do mês</h2><p>${monthName}</p></div>
+          <button class="primary" type="button" data-add>+ Novo gasto</button>
+        </div>
+        <section class="panel summary" aria-label="Resumo mensal">
+          <dl><dt class="amount-label">Total do mês</dt><dd class="main-amount numeric">${currency(total)}</dd></dl>
+          <div class="breakdown">${composition()}</div>
+        </section>
+        <section class="panel entries" aria-label="Lançamentos">
+          <div class="entries-header"><h3>Lançamentos</h3><span>Últimos cadastrados primeiro</span></div>
+          <div class="filters">
+            <label>Buscar<input type="search" name="search" data-filter="search" placeholder="Buscar gasto…"></label>
+            <label>Categoria<select name="category" data-filter="category"><option value="">Todas</option>
+              ${[...new Set(records.map(row => row.category))].sort().map(category => `<option>${category}</option>`).join('')}
+            </select></label>
+            <label>Recorrência<select name="recurrence" data-filter="recurrence"><option value="">Todas</option><option value="fixed">Fixo</option><option value="variable">Variável</option></select></label>
+            <label>Cartão<select name="card" data-filter="card"><option value="">Todos</option><option value="yes">Crédito</option><option value="no">Sem crédito</option></select></label>
+          </div>
+          <ul class="list"></ul>
+          <p class="empty" hidden>Nenhum gasto corresponde aos filtros.</p>
+          <button class="secondary-button clear" type="button" data-clear hidden>Limpar filtros</button>
+          <p class="results" role="status"></p>
+        </section>`;
+    }
+
+    function dashboard() {
+      const categories = [...records].sort((a, b) => b.cents - a.cents);
+      function expenseList(title, caption, entries, showTotal) {
+        return `<section class="panel entries"><div class="entries-header"><h3>${title}</h3><span>${caption}</span></div>
+          <ul class="list">${entries.map(row => recordItem(row, showTotal)).join('')}</ul></section>`;
+      }
+      return `<div class="screen-title"><div><h2>Dashboard</h2><p>${monthName}</p></div></div>
+        <dl class="panel metrics">
+          <div><dt>Receitas</dt><dd class="numeric">${currency(income)}</dd></div>
+          <div><dt>Gastos</dt><dd class="numeric">${currency(total)}</dd></div>
+          <div><dt>Saldo</dt><dd class="numeric balance">${currency(balance)}</dd></div>
+          <div><dt>Taxa de poupança</dt><dd class="numeric">${percent.format(balance / income)}</dd></div>
+        </dl>
+        <section class="panel summary" aria-label="Composição dos gastos">
+          <h3>Composição dos gastos</h3><div class="breakdown">${composition()}</div>
+        </section>
+        <section class="panel"><h3>Gastos por categoria</h3><div class="categories">
+          ${categories.map(row => `<div class="category"><span>${row.category}</span><span class="numeric">${currency(row.cents)}</span>
+            <span class="numeric">${percent.format(row.cents / total)}</span>
+            <div class="track" aria-hidden="true"><i style="width:${100 * row.cents / total}%"></i></div></div>`).join('')}
+        </div></section>
+        <div class="dashboard-lists">
+          ${expenseList('Últimos 10 cadastrados', 'Entrada no sistema', records.slice(0, 10), false)}
+          ${expenseList('10 maiores gastos do mês', 'Valor que entra no mês', categories.slice(0, 10), true)}
+        </div>`;
+    }
+
+    function updateResults(board) {
+      const search = board.querySelector('[data-filter="search"]').value.trim().toLocaleLowerCase('pt-BR');
+      const category = board.querySelector('[data-filter="category"]').value;
+      const recurrence = board.querySelector('[data-filter="recurrence"]').value;
+      const card = board.querySelector('[data-filter="card"]').value;
+      const filtered = Boolean(search || category || recurrence || card);
+      const rows = records.filter(row =>
+        (!search || `${row.name} ${row.category}`.toLocaleLowerCase('pt-BR').includes(search)) &&
+        (!category || row.category === category) &&
+        (!recurrence || row.fixed === (recurrence === 'fixed')) &&
+        (!card || row.card === (card === 'yes'))
+      );
+      board.querySelector('.list').innerHTML = rows.map(row => recordItem(row)).join('');
+      board.querySelector('.empty').hidden = rows.length > 0;
+      board.querySelector('[data-clear]').hidden = rows.length > 0;
+      const count = rows.length === 1 ? '1 lançamento' : `${rows.length} lançamentos`;
+      board.querySelector('.results').textContent = filtered ? `${count} · Total filtrado de ${currency(sum(rows))}` : count;
+    }
+
+    function renderScreen() {
+      const showingExpenses = screen.value === 'gastos';
+      for (const board of visualizations.querySelectorAll('.artboard')) {
+        board.innerHTML = `<div class="appbar">
+          <span class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Controle de Gastos</span>
+          <div class="appnav" role="group" aria-label="Telas da prévia">
+            <button type="button" data-screen="dashboard" aria-pressed="${!showingExpenses}">Dashboard</button>
+            <button type="button" data-screen="gastos" aria-pressed="${showingExpenses}">Gastos</button>
+          </div>
+        </div><div class="screen">${showingExpenses ? expenses() : dashboard()}</div>`;
+        if (showingExpenses) updateResults(board);
+      }
+    }
+
+    function openDetails(row, theme) {
+      dialog.dataset.theme = theme;
+      dialogTitle.textContent = row.name;
+      const fields = [
+        ['Valor do mês', currency(row.cents), true],
+        ['Categoria', row.category],
+        ['Recorrência', row.fixed ? 'Fixo mensal' : 'Avulso'],
+        ['Pagamento', row.card ? 'Cartão de crédito' : 'Sem cartão de crédito'],
+        ['Cadastrado em', formatDate.format(new Date(Date.UTC(2026, 10, row.day)))]
+      ];
+      if (row.installment) fields.splice(1, 0, ['Parcela', row.installment], ['Total da compra', currency(row.total), true]);
+      dialogBody.innerHTML = `<dl class="detail-grid">${fields.map(([label, value, numeric]) =>
+        `<div><dt>${label}</dt><dd${numeric ? ' class="numeric"' : ''}>${value}</dd></div>`
+      ).join('')}</dl>`;
+      dialog.showModal();
+    }
+
+    function amountCents(value) {
+      const input = value.trim();
+      if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(input)) return 0;
+      const numeric = Math.round(Number(input.replaceAll('.', '').replace(',', '.')) * 100);
+      return Number.isSafeInteger(numeric) ? numeric : 0;
+    }
+
+    function openForm(theme) {
+      dialog.dataset.theme = theme;
+      dialogTitle.textContent = 'Novo gasto';
+      dialogBody.replaceChildren(document.querySelector('#expense-form-template').content.cloneNode(true));
+      const form = dialogBody.querySelector('form');
+      const { amount, recurrence, payment, installments } = form.elements;
+      const installmentField = form.querySelector('#installment-field');
+      const estimate = form.querySelector('#installment-estimate');
+      const hint = form.querySelector('#recurrence-hint');
+      const error = form.querySelector('#amount-error');
+      const status = form.querySelector('.form-status');
+
+      function updateInstallments() {
+        const fixedMonthly = recurrence.value === 'fixed';
+        payment.querySelector('[value="installments"]').disabled = fixedMonthly;
+        if (fixedMonthly) payment.value = 'single';
+        hint.textContent = fixedMonthly ? 'Para parcelar, selecione Avulso em Recorrência.' : '';
+        const parcelled = payment.value === 'installments';
+        installmentField.hidden = !parcelled;
+        installments.disabled = !parcelled;
+        const cents = amountCents(amount.value);
+        estimate.textContent = parcelled && installments.validity.valid && cents > 0
+          ? `Estimativa de ${currency(Math.round(cents / Number(installments.value)))} por parcela.`
+          : '';
+      }
+
+      form.addEventListener('input', () => {
+        status.textContent = '';
+        if (amountCents(amount.value) > 0) {
+          error.hidden = true;
+          amount.removeAttribute('aria-invalid');
+        }
+        updateInstallments();
+      });
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (amountCents(amount.value) < 1) {
+          error.hidden = false;
+          amount.setAttribute('aria-invalid', 'true');
+          amount.focus();
+          return;
+        }
+        status.textContent = 'Exemplo validado. O lançamento não é gravado nesta prévia.';
+      });
+
+      dialog.showModal();
+      form.elements.description.focus();
+    }
+
+    visualizations.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const board = button.closest('.artboard');
+      if (button.dataset.screen) {
+        if (screen.value === button.dataset.screen) return;
+        screen.value = button.dataset.screen;
+        renderScreen();
+        board.querySelector(`[data-screen="${screen.value}"]`).focus();
+      } else if ('record' in button.dataset) {
+        openDetails(records[Number(button.dataset.record)], board.dataset.theme);
+      } else if ('add' in button.dataset) {
+        openForm(board.dataset.theme);
+      } else if ('clear' in button.dataset) {
+        for (const control of board.querySelectorAll('[data-filter]')) control.value = '';
+        updateResults(board);
+        board.querySelector('[data-filter="search"]').focus();
+      }
+    });
+    visualizations.addEventListener('input', event => {
+      if (event.target.matches('[data-filter]')) updateResults(event.target.closest('.artboard'));
+    });
+    screen.addEventListener('change', renderScreen);
+    appearance.addEventListener('change', renderAppearance);
+    system.addEventListener('change', renderAppearance);
+    const paletteTokens = [
+      ['Fundo', 'page'], ['Superfície', 'surface'], ['Texto', 'text'], ['Texto de apoio', 'muted'],
+      ['Ação', 'primary'], ['Positivo', 'positive'], ['Atenção', 'attention'], ['Erro', 'error']
+    ];
+    const themeStyles = [...visualizations.querySelectorAll('.artboard')].map(board => getComputedStyle(board));
+    document.querySelector('#palette').innerHTML = paletteTokens.map(([label, token]) =>
+      `<div><dt>${label}</dt><dd>${themeStyles.map((style, i) => {
+        const color = style.getPropertyValue(`--${token}`).trim().toUpperCase();
+        return `<span class="swatch numeric" aria-label="${i ? 'Escuro' : 'Claro'} ${color}"><i style="--sample:${color}" aria-hidden="true"></i>${color}</span>`;
+      }).join('')}</dd></div>`
+    ).join('');
+    renderAppearance();
+    renderScreen();
+  </script>
+</body>
+</html>

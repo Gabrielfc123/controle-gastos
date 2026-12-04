@@ -3,3 +3,7 @@
 node_modules/
 supabase/.temp/
 .claude/
+dist/
+work/
+playwright-report/
+test-results/

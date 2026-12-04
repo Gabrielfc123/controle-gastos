@@ -10,9 +10,10 @@ Use Node.js 24. Copie `.env.example` para `.env.local` e preencha `SUPABASE_URL`
 npm ci
 npm run dev
 npm test
+npm run test:browser
 ```
 
-O app abre em `http://localhost:3000`. Para preparar um banco vazio, execute `supabase/migrations.sql`, `supabase/migrations_v2.sql` e `supabase/migrations_v3.sql`, nessa ordem. Para atualizar um banco existente, aplique somente as migrações pendentes.
+O app abre em `http://localhost:3000`. Para preparar um banco vazio, execute `supabase/migrations.sql` e as versões v2, v3 e v4 nessa ordem. Depois aplique os arquivos em `supabase/migrations/` por ordem de nome. Para atualizar um banco existente, compare o catálogo antes de aplicar as migrações pendentes.
 
 ## Regras de lançamento
 
@@ -23,8 +24,9 @@ O app abre em `http://localhost:3000`. Para preparar um banco vazio, execute `su
 
 ## Arquitetura e testes
 
-- `frontend/index.html` contém a interface. `handlers/` contém as rotas da API usadas pelo servidor local e pela função em `api/router.js`.
-- A autenticação usa o Supabase Auth. O navegador recebe um cookie `HttpOnly` e o banco executa operações sob as políticas RLS do usuário. A sessão local expira no prazo do token do Supabase e o usuário pode entrar novamente.
-- `npm test` testa o contrato da API e os cálculos com fixtures locais. `npm run test:integration` grava lançamentos de teste em homologação. Configure `TEST_BASE_URL`, `TEST_EMAIL`, `TEST_PASSWORD`, `TEST_OTHER_EMAIL` e `TEST_OTHER_PASSWORD` com duas contas confirmadas e descartáveis.
+- `frontend/` contém a interface. `handlers/` contém as rotas da API usadas pelo servidor local e pela função em `api/router.js`. `npm run build` gera `dist/` com os nomes de arquivos versionados pelo conteúdo.
+- O Supabase valida a sessão e aplica as políticas RLS do usuário. A opção **Salvar senha** permite renovar a sessão no mesmo navegador via cookie `HttpOnly`.
+- `npm test` testa a API, os cálculos e as migrações com dados fictícios. Instale o Chromium com `npx playwright install chromium` antes de usar `npm run test:browser`, ou indique o executável existente em `CHROME_PATH`. O teste usa o build e um serviço Auth fictício em loopback.
+- `npm run test:integration` grava lançamentos de teste em um ambiente isolado. Configure `TEST_BASE_URL`, `TEST_EMAIL`, `TEST_PASSWORD`, `TEST_OTHER_EMAIL` e `TEST_OTHER_PASSWORD` para duas contas confirmadas e descartáveis.
 
 O procedimento de homologação e publicação está em [DEPLOY.md](DEPLOY.md).

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gastos do mês | Proposta para o Controle de Gastos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../frontend/design-system.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 400 .9375rem/1.5 var(--font-ui); }
+    h1, h2, p, dl, dd { margin: 0; }
+    h1, h2 { line-height: 1.2; letter-spacing: -.025em; }
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; touch-action: manipulation; }
+    [hidden] { display: none !important; }
+    .wrap { width: min(100% - 2 * var(--page-gutter), 78rem); margin-inline: auto; }
+    .top { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .top-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .55rem 1rem; padding-block: .75rem; }
+    .brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; }
+    .mark { display: grid; align-content: center; gap: .15rem; width: 1.55rem; height: 1.55rem; padding: .32rem; border-radius: .38rem; color: var(--on-accent); background: var(--accent); }
+    .mark i { width: 100%; height: 2px; border-radius: 2px; background: currentColor; }
+    .mark i:nth-child(2) { width: 70%; }
+    .mark i:nth-child(3) { width: 45%; }
+    .preview-note { color: var(--text2); font-size: .75rem; }
+    .navigation { border-top: 1px solid var(--border); }
+    .active-tab { display: inline-flex; align-items: center; min-height: 44px; padding: .4rem .8rem; border-radius: var(--radius-sm); color: var(--link); background: var(--accent-soft); font-weight: 600; }
+    main { display: grid; gap: 1rem; padding-block: 1.35rem 2rem; }
+    .period, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .period { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .55rem .75rem; }
+    .period time { min-width: min(9.8rem, 48%); text-align: center; font-weight: 650; }
+    .period button, .theme-select select, .filter select, .filter input {
+      min-height: 44px; color: var(--text); background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    }
+    .period button { min-width: 44px; font-size: 1.2rem; }
+    .period button:hover:not(:disabled), select:hover { border-color: var(--link); }
+    .period button:disabled { opacity: .45; cursor: default; }
+    .theme-select, .filter label { display: grid; gap: .2rem; color: var(--text2); font-size: .8125rem; font-weight: 600; }
+    .theme-select { display: flex; align-items: center; gap: .4rem; }
+    .theme-select select { padding: .25rem .5rem; }
+    .section-head { padding: .95rem 1.15rem; }
+    h1 { font-size: 1.12rem; }
+    h2 { font-size: .95rem; }
+    .overview {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 1.15rem;
+      align-items: center; padding: 1.1rem 1.15rem; background: var(--surface2);
+      border-block: 1px solid var(--border);
+    }
+    .overview dt { color: var(--text2); font-size: .8125rem; font-weight: 550; }
+    .overview dd { overflow-wrap: anywhere; }
+    .total dd { margin-top: .18rem; font-size: clamp(1.65rem, 3vw, 2.15rem); font-weight: 700; letter-spacing: -.045em; }
+    .composition { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .composition > div { min-width: 0; padding-inline-start: 1rem; border-inline-start: 1px solid var(--border); }
+    .fixed { --kind-color: var(--accent); }
+    .variable { --kind-color: var(--blue); }
+    .dot { display: inline-block; width: .58rem; height: .58rem; margin-inline-end: .32rem; border-radius: .15rem; background: var(--kind-color); }
+    .share { font-size: clamp(1.2rem, 2.8vw, 1.8rem); font-weight: 650; letter-spacing: -.035em; margin-top: .12rem; }
+    .money { color: var(--text2); font-size: .875rem; }
+    .num { font-variant-numeric: tabular-nums; }
+    .filter { padding: .9rem 1.15rem; display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0,1fr)); gap: .55rem; }
+    .filter label, .filter input, .filter select { min-width: 0; }
+    .filter select, .filter input { width: 100%; padding: .3rem .55rem; font-size: .875rem; font-weight: 400; }
+    .filter input::placeholder { color: var(--text2); }
+    .list-heading { padding: .35rem 1.15rem .65rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .62rem 1.15rem; text-align: start; border-top: 1px solid var(--border); }
+    th { color: var(--text2); background: var(--surface2); font-size: .75rem; }
+    td { font-size: .8125rem; }
+    td:first-child { font-weight: 600; }
+    td:last-child, th:last-child { text-align: end; }
+    .mobile-rows { display: none; list-style: none; padding: 0; margin: 0; }
+    .results { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .35rem .75rem; padding: .7rem 1.15rem; border-top: 1px solid var(--border); color: var(--text2); font-size: .8125rem; }
+    .results strong { color: var(--text); }
+    .empty { padding: .8rem 1.15rem; color: var(--text2); font-size: .875rem; }
+    @media (max-width: 760px) {
+      .filter { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .filter select, .filter input, .theme-select select { font-size: 1rem; }
+      table { display: none; }
+      .mobile-rows { display: block; }
+      .mobile-rows li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .2rem .55rem; align-items: baseline; padding: .65rem 1.15rem; border-top: 1px solid var(--border); }
+      .mobile-rows small { display: block; color: var(--text2); font-size: .75rem; }
+    }
+    @media (max-width: 600px) {
+      .overview { grid-template-columns: minmax(0,1fr); gap: .75rem; }
+      .total { padding-bottom: .65rem; border-bottom: 1px solid var(--border); }
+      .composition > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
+      .section-head, .overview, .filter, .results, .empty, .list-heading, .mobile-rows li { padding-inline: .75rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <span class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Controle de Gastos</span>
+      <span class="preview-note">Prévia com dados fictícios</span>
+    </div>
+    <div class="navigation">
+      <div class="wrap top-row">
+        <span class="active-tab" aria-current="page">Gastos</span>
+        <label class="theme-select">Tema
+          <select id="theme">
+            <option value="system">Automático</option><option value="light">Claro</option><option value="dark">Escuro</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="period" role="group" aria-label="Mês de referência">
+      <button type="button" id="previous" aria-label="Mês anterior">‹</button>
+      <time id="period" datetime="2026-12" aria-live="polite"></time>
+      <button type="button" id="next" aria-label="Próximo mês">›</button>
+    </div>
+    <section class="panel" aria-labelledby="title">
+      <div class="section-head"><h1 id="title">Gastos do mês</h1></div>
+      <div class="overview num" aria-label="Resumo de gastos do mês" aria-live="polite">
+        <dl class="total"><div><dt>Total do mês</dt><dd id="monthly-total"></dd></div></dl>
+        <dl class="composition">
+          <div class="fixed"><dt><span class="dot" aria-hidden="true"></span>Fixos</dt><dd class="share" id="fixed-pct"></dd><dd class="money" id="fixed-total"></dd></div>
+          <div class="variable"><dt><span class="dot" aria-hidden="true"></span>Variáveis</dt><dd class="share" id="variable-pct"></dd><dd class="money" id="variable-total"></dd></div>
+        </dl>
+      </div>
+      <div class="filter" role="group" aria-label="Filtrar lançamentos">
+        <label>Buscar<input id="search" type="search" placeholder="Buscar gasto…"></label>
+        <label>Categoria<select id="category"><option value="">Todas</option></select></label>
+        <label>Recorrência<select id="recurrence"><option value="">Todas</option><option value="fixed">Fixo</option><option value="variable">Variável</option></select></label>
+        <label>Cartão<select id="card"><option value="">Todos</option><option value="yes">Crédito</option><option value="no">Sem crédito</option></select></label>
+      </div>
+      <section aria-labelledby="records">
+        <div class="list-heading"><h2 id="records">Lançamentos</h2></div>
+        <table id="expenses-table" aria-label="Lançamentos de gastos">
+          <thead><tr><th scope="col">Nome</th><th scope="col">Categoria</th><th scope="col">Recorrência</th><th scope="col">Dia</th><th scope="col">Valor</th></tr></thead>
+          <tbody id="table-rows"></tbody>
+        </table>
+        <ul class="mobile-rows" id="mobile-rows" aria-label="Lançamentos de gastos"></ul>
+        <p class="empty" id="empty" hidden>Nenhum gasto corresponde aos filtros.</p>
+        <div class="results" role="status" id="results"></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const byId = id => document.getElementById(id);
+    const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const pct = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+    const money = cents => brl.format(cents / 100);
+    const sum = rows => rows.reduce((total, row) => total + row[2], 0);
+    const periods = [
+      { id: '2026-11', rows: [
+        ['Farmácia', 'Saúde', 35000, 25, false, true],
+        ['Passagens', 'Viagem', 190000, 21, false, true],
+        ['Móveis', 'Moradia', 220000, 16, false, true],
+        ['Supermercado', 'Alimentação', 125000, 14, false, false],
+        ['Internet', 'Serviços', 16000, 10, true, true],
+        ['Estacionamento', 'Transporte', 64000, 6, true, false],
+        ['Aluguel', 'Moradia', 350000, 5, true, false]
+      ] },
+      { id: '2026-12', rows: [
+        ['Farmácia', 'Saúde', 57000, 27, false, true],
+        ['Supermercado', 'Alimentação', 98000, 24, false, true],
+        ['Manutenção do carro', 'Transporte', 170000, 19, false, false],
+        ['Passeio em família', 'Lazer', 145000, 16, false, true],
+        ['Passagens', 'Viagem', 250000, 12, false, true],
+        ['Internet', 'Serviços', 16000, 10, true, true],
+        ['Mensalidade do carro', 'Transporte', 104000, 8, true, false],
+        ['Aluguel', 'Moradia', 360000, 5, true, false]
+      ] }
+    ];
+    const filters = ['search', 'category', 'recurrence', 'card'].map(byId);
+    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+    let index = periods.length - 1;
+
+    function applyTheme() {
+      const preference = byId('theme').value;
+      document.documentElement.dataset.theme = preference === 'system' ? (systemTheme.matches ? 'dark' : 'light') : preference;
+    }
+
+    function renderPeriod() {
+      const period = periods[index];
+      const total = sum(period.rows);
+      const fixed = sum(period.rows.filter(row => row[4]));
+      const fixedTenths = Math.round(fixed / total * 1000);
+      byId('period').dateTime = period.id;
+      byId('period').textContent = monthName.format(new Date(period.id + '-01T00:00:00Z')).replace(/^./u, letter => letter.toUpperCase());
+      byId('monthly-total').textContent = money(total);
+      byId('fixed-total').textContent = money(fixed);
+      byId('variable-total').textContent = money(total - fixed);
+      byId('fixed-pct').textContent = pct.format(fixedTenths / 1000);
+      byId('variable-pct').textContent = pct.format((1000 - fixedTenths) / 1000);
+      byId('previous').disabled = index === 0;
+      byId('next').disabled = index === periods.length - 1;
+      const category = byId('category');
+      const selected = category.value;
+      const options = [...new Set(period.rows.map(row => row[1]))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      category.replaceChildren(new Option('Todas', ''), ...options.map(name => new Option(name, name)));
+      if (options.includes(selected)) category.value = selected;
+      renderRows();
+    }
+
+    function renderRows() {
+      const [search, category, recurrence, card] = filters.map(input => input.value);
+      const query = search.trim().toLocaleLowerCase('pt-BR');
+      const rows = periods[index].rows.filter(([name, kind, , , fixed, credit]) =>
+        (!query || name.toLocaleLowerCase('pt-BR').includes(query)) &&
+        (!category || kind === category) &&
+        (!recurrence || fixed === (recurrence === 'fixed')) &&
+        (!card || credit === (card === 'yes'))
+      );
+      byId('table-rows').innerHTML = rows.map(([name, kind, amount, day, fixed]) =>
+        `<tr><td>${name}</td><td>${kind}</td><td>${fixed ? 'Fixo' : 'Variável'}</td><td class="num">${day}</td><td class="num">${money(amount)}</td></tr>`
+      ).join('');
+      byId('mobile-rows').innerHTML = rows.map(([name, kind, amount, , fixed]) =>
+        `<li><div><strong>${name}</strong><small>${kind} · ${fixed ? 'Fixo' : 'Variável'}</small></div><span class="num">${money(amount)}</span></li>`
+      ).join('');
+      byId('expenses-table').hidden = rows.length === 0;
+      byId('mobile-rows').hidden = rows.length === 0;
+      byId('empty').hidden = rows.length > 0;
+      const count = rows.length === 1 ? '1 lançamento' : `${rows.length} lançamentos`;
+      const filtered = Boolean(query || category || recurrence || card);
+      byId('results').innerHTML = `<span>${count}</span>${filtered ? `<span>Total filtrado <strong class="num">${money(sum(rows))}</strong></span>` : ''}`;
+    }
+
+    for (const control of filters) control.addEventListener('input', renderRows);
+    byId('previous').addEventListener('click', () => { index -= 1; renderPeriod(); });
+    byId('next').addEventListener('click', () => { index += 1; renderPeriod(); });
+    byId('theme').addEventListener('change', applyTheme);
+    systemTheme.addEventListener('change', applyTheme);
+    applyTheme();
+    renderPeriod();
+  </script>
+</body>
+</html>

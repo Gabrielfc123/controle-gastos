@@ -1,15 +1,24 @@
 {
   "framework": null,
-  "outputDirectory": "frontend",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/router.js": {
+      "includeFiles": "{lib/investment-pdf*.js,node_modules/pdfjs-dist/legacy/build/pdf*.mjs,node_modules/pdfjs-dist/package.json}"
+    }
+  },
   "rewrites": [
     { "source": "/api/:path(.*)", "destination": "/api/router?_route=:path" },
     { "source": "/reset-password", "destination": "/index.html" },
     { "source": "/confirm-email", "destination": "/index.html" }
   ],
   "headers": [{
+    "source": "/assets/(.*)",
+    "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+  }, {
     "source": "/((?!api/).*)",
     "headers": [
-      { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" },
+      { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'" },
       { "key": "Referrer-Policy", "value": "no-referrer" },
       { "key": "X-Content-Type-Options", "value": "nosniff" },
       { "key": "X-Frame-Options", "value": "DENY" }

@@ -1,5 +1,6 @@
 const { expenseFields } = require('../../lib/expenses');
-const { listYearRows } = require('../../lib/list');
+const { listYearRows, expenseOverrideColumns } = require('../../lib/list');
+const { paymentChanges, sendExpensePaymentError } = require('../../lib/expense-payments');
 const { requireAuth, sendAuthError } = require('../../lib/auth');
 const { requireFields, requireUuid, requireValidMonth, requireValidYear, sendError } = require('../../lib/validate');
 
@@ -14,7 +15,7 @@ module.exports = async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
-      const { data, error } = await listYearRows(supabase, 'expense_overrides', user.userId, req.query.year);
+      const { data, error } = await listYearRows(supabase, 'expense_overrides', user.userId, req.query.year, expenseOverrideColumns);
       if (error) return sendError(res, error);
       return res.status(200).json(data);
     } catch (error) {
@@ -46,6 +47,7 @@ module.exports = async function handler(req, res) {
         category: body.category == null ? null : expenseFields.category(body.category),
         day: body.day == null ? null : expenseFields.day(body.day),
         obs: body.obs == null ? null : expenseFields.obs(body.obs),
+        ...paymentChanges(body),
       };
 
       const { data, error } = await supabase
@@ -54,7 +56,7 @@ module.exports = async function handler(req, res) {
         .select()
         .single();
 
-      if (error) return sendError(res, error);
+      if (error) return sendExpensePaymentError(res, error);
       return res.status(201).json(data);
     } catch (err) {
       return sendError(res, err);

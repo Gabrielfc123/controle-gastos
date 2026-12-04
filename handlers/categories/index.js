@@ -1,5 +1,5 @@
-const { requireText, sendError } = require('../../lib/validate');
-const { listRows } = require('../../lib/list');
+const { invalid, requireText, requireUuid, sendError } = require('../../lib/validate');
+const { listCategories } = require('../../lib/list');
 const { requireAuth, sendAuthError } = require('../../lib/auth');
 
 module.exports = async function handler(req, res) {
@@ -13,14 +13,26 @@ module.exports = async function handler(req, res) {
 
   // GET — listar categorias
   if (req.method === 'GET') {
-    const { data, error } = await listRows(() => supabase
-      .from('categories')
-      .select('*')
-      .eq('user_id', user.userId)
-      .order('created_at', { ascending: true }));
+    const { data, error } = await listCategories(user);
 
     if (error) return sendError(res, error);
     return res.status(200).json(data);
+  }
+
+  if (req.method === 'PUT') {
+    let ids;
+    try {
+      if (!Array.isArray(req.body?.ids) || req.body.ids.length > 10000) throw invalid('Informe a lista de categorias.');
+      ids = req.body.ids.map(id => requireUuid(id, 'Categoria').toLowerCase());
+      if (new Set(ids).size !== ids.length) throw invalid('A lista contém categorias repetidas.');
+    } catch (error) { return sendError(res, error); }
+
+    const { error } = await supabase.rpc('reorder_categories', { category_ids: ids });
+    if (error?.code === '22023') {
+      return res.status(409).json({ error: 'A lista de categorias mudou. Confira a ordem atual e tente novamente.' });
+    }
+    if (error) return sendError(res, error);
+    return res.status(200).json({ success: true });
   }
 
   // POST — criar categoria

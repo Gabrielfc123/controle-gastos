@@ -15,7 +15,7 @@ module.exports = async function handler(req, res) {
 
   if (error) {
     console.warn('Solicitação de recuperação de senha:', error.code || error.name);
-    if (error.name === 'AuthRetryableFetchError') {
+    if (error.status >= 500 || error.name === 'AuthRetryableFetchError') {
       return res.status(503).json({ error: 'Não foi possível solicitar o link agora. Tente novamente em instantes.' });
     }
   }

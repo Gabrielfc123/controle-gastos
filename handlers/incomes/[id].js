@@ -1,5 +1,6 @@
 const { requireAuth, sendAuthError } = require('../../lib/auth');
 const { checkOwnership, requirePositiveNumber, requireText, requireUuid, sendError } = require('../../lib/validate');
+const { incomeColumns } = require('../../lib/list');
 
 module.exports = async function handler(req, res) {
   let user;
@@ -32,13 +33,16 @@ module.exports = async function handler(req, res) {
     } catch (error) {
       return sendError(res, error);
     }
-    if (!Object.keys(updates).length) return res.status(200).json(existing);
+    if (!Object.keys(updates).length) {
+      const { request_key, request_fingerprint, ...income } = existing;
+      return res.status(200).json(income);
+    }
 
     const { data, error } = await supabase
       .from('incomes')
       .update(updates)
       .eq('id', id).eq('user_id', user.userId)
-      .select()
+      .select(incomeColumns)
       .single();
 
     if (error) return sendError(res, error);
@@ -50,7 +54,7 @@ module.exports = async function handler(req, res) {
       .from('incomes')
       .delete()
       .eq('id', id).eq('user_id', user.userId)
-      .select();
+      .select('id');
 
     if (error) return sendError(res, error);
     if (!deleted || deleted.length === 0) return res.status(404).json({ error: 'Nenhum registro deletado' });
