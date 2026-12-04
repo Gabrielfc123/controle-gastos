@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5fa">
+  <title>Anual · Controle de Gastos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750&display=swap">
+  <link rel="stylesheet" href="../frontend/design-system.css">
+  <script src="../frontend/theme.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: .9375rem/1.5 var(--font-ui); }
+    button, select { font: inherit; color: inherit; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: default; }
+    h1, h2, p, dl, dd, figure { margin: 0; }
+    [hidden] { display: none !important; }
+    .container { width: min(79rem, calc(100% - 2 * var(--page-gutter))); margin-inline: auto; }
+    header { background: var(--surface); border-block-end: 1px solid var(--border); }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 3.75rem; }
+    .brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; letter-spacing: -.012em; }
+    .brand-icon { display: grid; align-content: center; gap: 3px; width: 1.6rem; height: 1.6rem; padding-inline: .38rem; border-radius: .38rem; background: var(--accent); }
+    .brand-icon span { height: 2px; border-radius: 1px; background: var(--on-accent); }
+    .brand-icon span:nth-child(2) { width: 76%; } .brand-icon span:nth-child(3) { width: 48%; }
+    .theme { position: relative; }
+    .control, select { min-height: 44px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); padding: 0 .75rem; }
+    .control:hover, select:hover { background: var(--surface2); }
+    #nav-theme-options { position: absolute; z-index: 3; inset: calc(100% + .4rem) 0 auto auto; display: grid; width: 9.25rem; padding: .3rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow); }
+    #nav-theme-options button { padding: .45rem; min-height: 44px; text-align: left; background: transparent; border: 0; border-radius: .35rem; }
+    #nav-theme-options button[aria-pressed="true"] { background: var(--accent-soft); color: var(--link); font-weight: 650; }
+    .tabs { display: flex; gap: .3rem; white-space: nowrap; overflow: auto; padding-block: .35rem; scrollbar-width: thin; font-size: .875rem; }
+    .tabs span { padding: .55rem .75rem; align-content: center; color: var(--text2); }
+    .tabs strong { color: var(--link); background: var(--accent-soft); padding: .55rem .75rem; border-radius: var(--radius-sm); }
+    main { padding-block: clamp(1.15rem, 3.4vw, 2.5rem) 3rem; }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.15rem; }
+    h1 { font-size: clamp(1.7rem, 3.8vw, 2.4rem); line-height: 1.12; letter-spacing: -.055em; }
+    h2 { font-size: 1.0625rem; letter-spacing: -.025em; }
+    .description { color: var(--text2); font-size: .875rem; margin-top: .32rem; }
+    .year-picker { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+    .year-picker label { margin-inline-end: .28rem; color: var(--text2); font-weight: 600; font-size: .8125rem; }
+    .year-picker button { min-width: 44px; font-size: 1.2rem; }
+    .year-picker select { min-width: 5.1rem; font-weight: 650; }
+    .cards { display: grid; grid-template-columns: 1.2fr repeat(4,minmax(0,1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+    .card, .panel { min-width: 0; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+    .card { padding: clamp(.7rem,1.5vw,1.1rem); }
+    .card:first-child { border-color: var(--accent); background: var(--accent-soft); }
+    .card dt { color: var(--text2); font-size: .8125rem; font-weight: 600; }
+    .card .value { font-weight: 750; margin-top: .3rem; font-size: clamp(1rem,1.95vw,1.575rem); letter-spacing: -.043em; line-height: 1.2; overflow-wrap: anywhere; }
+    .card:first-child .value { color: var(--link); }
+    .card .micro, .selected-micro { margin-top: .35rem; color: var(--text2); font-size: .76rem; }
+    .number { font-variant-numeric: tabular-nums; }
+    .up { color: var(--green); } .down { color: var(--red); }
+    .plots { display: grid; grid-template-columns: minmax(0,2fr) minmax(16rem,1fr); gap: var(--space-3); margin-bottom: var(--space-4); }
+    .panel { padding: clamp(.85rem,2vw,1.2rem); }
+    .panel-head { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: .35rem .8rem; margin-bottom: .65rem; }
+    .label-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-inline-end: .25rem; background: var(--series); }
+    .fixed, .receipts { --series: var(--accent); } .variable, .expenses { --series: var(--blue); }
+    .legend { display: flex; flex-wrap: wrap; gap: .3rem .65rem; color: var(--text2); font-size: .76rem; }
+    .chart-body { display: grid; grid-template-columns: 2.5rem minmax(0,1fr); gap: .3rem; margin-top: 1rem; }
+    .axis { display: flex; flex-direction: column; justify-content: space-between; height: 8.25rem; font-size: .7rem; color: var(--text2); text-align: right; padding-inline-end: .2rem; }
+    .bar-grid { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); min-width: 0; }
+    .bar-button { display: grid; grid-template-rows: 8.25rem auto; background: transparent; padding: 0 .12rem; border: 0; border-radius: .3rem; text-align: center; min-width: 0; }
+    .bar-button[aria-pressed="true"] { background: var(--accent-soft); }
+    .bar-button:hover { background: var(--surface2); }
+    .columns { display: flex; align-items: end; justify-content: center; gap: 3px; min-width: 0; border-block-end: 1px solid var(--border2); background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--border) calc(25% - 1px) 25%); }
+    .column { display: block; width: clamp(3px,28%,.9rem); height: var(--height); border-radius: .2rem .2rem 0 0; background: var(--series); }
+    .bar-month { display: grid; place-items: center; min-height: 2rem; color: var(--text2); font-size: .71rem; line-height: 1.1; }
+    .bar-button[aria-pressed="true"] .bar-month { color: var(--link); font-weight: 650; }
+    .selection { margin-top: .75rem; padding: .55rem .7rem; border-radius: var(--radius-sm); background: var(--surface2); display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .8rem; font-size: .76rem; }
+    .selection strong { color: var(--text); }
+    .selection .jump { background: transparent; border: 0; margin-inline-start: auto; min-height: 32px; color: var(--link); font-weight: 650; }
+    .semester { display: none; }
+    .composition .amount { margin-top: .6rem; font-weight: 750; font-size: clamp(1.3rem,3vw,1.85rem); letter-spacing: -.045em; }
+    .segmented { display: flex; overflow: hidden; gap: 2px; height: .72rem; border-radius: 999px; background: var(--border); margin-block: .8rem .9rem; }
+    .segmented span { background: var(--series); }
+    .composition dl { display: grid; gap: .65rem; }
+    .composition dl > div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .1rem .3rem; align-items: baseline; }
+    .composition dt { font-size: .83rem; color: var(--text2); }
+    .composition dd { font-size: .85rem; text-align: right; font-weight: 650; }
+    .composition dd small { display: block; color: var(--text2); font-weight: 500; }
+    .table-panel { padding: 0; overflow: hidden; }
+    .table-panel .panel-head { margin: 0; padding: .95rem 1.2rem .75rem; }
+    table { width: 100%; border-collapse: collapse; }
+    table th, table td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    table th:first-child, table td:first-child { text-align: left; }
+    table thead th { color: var(--text2); background: var(--surface2); padding: .68rem clamp(.45rem,1.35vw,1.2rem); font-size: .79rem; font-weight: 650; }
+    table tbody tr, table tfoot tr { border-top: 1px solid var(--border); }
+    table tbody th, table tbody td, table tfoot th, table tfoot td { padding: .7rem clamp(.45rem,1.35vw,1.2rem); font-size: .875rem; }
+    table tbody th { font-weight: 650; }
+    table tbody tr[data-selected="true"], table tfoot { background: var(--accent-soft); }
+    table tfoot th, table tfoot td { font-weight: 750; }
+    .month-cards { display: none; }
+    @media (max-width: 63rem) {
+      .cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
+      .card:first-child { grid-column: span 2; }
+    }
+    @media (max-width: 48rem) {
+      .plots { grid-template-columns: minmax(0,1fr); }
+      .composition dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .month-table { display: none; }
+      .month-cards { display: block; }
+      .month-cards details, .mobile-total { padding-inline: .85rem; border-block-start: 1px solid var(--border); }
+      .month-cards details[open], .mobile-total { background: var(--surface2); }
+      .month-cards summary { min-height: 46px; cursor: pointer; align-content: center; font-weight: 650; }
+      .month-balance { float: right; }
+      .month-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem 1rem; font-size: .8125rem; padding-block: .2rem .85rem; }
+      .month-fields dt { color: var(--text2); }
+      .month-fields dd { font-weight: 650; }
+      .mobile-total { padding-top: .65rem; }
+      .mobile-total > b { display: block; margin-bottom: .3rem; }
+    }
+    @media (max-width: 33rem) {
+      .cards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .45rem; }
+      .card .value { font-size: 1.05rem; }
+      .card:first-child .value { font-size: 1.42rem; }
+      .bar-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+      .semester { display: flex; gap: .35rem; margin-top: .7rem; }
+      .semester button { min-height: 44px; font-size: .75rem; }
+      .semester button[aria-pressed="true"] { background: var(--accent-soft); color: var(--link); border-color: var(--accent); }
+      .composition dl { grid-template-columns: minmax(0,1fr); }
+      .selection .jump { margin-inline-start: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container topbar">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><span></span><span></span><span></span></span>Controle de Gastos</div>
+      <div id="nav-theme" class="theme">
+        <button id="nav-theme-button" class="control" type="button" aria-controls="nav-theme-options" aria-expanded="false"><span id="nav-theme-icon" aria-hidden="true">☀︎</span> Tema</button>
+        <div id="nav-theme-options" hidden><button type="button" data-theme-choice="light">Claro</button><button type="button" data-theme-choice="dark">Escuro</button><button type="button" data-theme-choice="system">Automático</button></div>
+      </div>
+    </div>
+    <div class="container tabs" aria-label="Localização no sistema"><span>Dashboard</span><span>Gastos</span><span>Receitas</span><span>Investimentos</span><strong aria-current="page">Anual</strong><span>Configurações</span></div>
+  </header>
+  <main class="container">
+    <section class="intro" aria-labelledby="title">
+      <div><h1 id="title">Visão anual</h1><p class="description">Receitas, gastos e poupança de janeiro a dezembro. Dados fictícios.</p></div>
+      <div class="year-picker">
+        <label for="year">Ano</label>
+        <button id="prev" class="control" type="button" aria-label="Ano anterior">‹</button>
+        <select id="year"><option value="2026" selected>2026</option><option>2025</option><option>2024</option><option>2023</option></select>
+        <button id="next" class="control" type="button" aria-label="Próximo ano">›</button>
+      </div>
+    </section>
+    <dl id="cards" class="cards number" aria-live="polite"></dl>
+    <div class="plots">
+      <figure class="panel" aria-labelledby="chart-title">
+        <div class="panel-head"><div><h2 id="chart-title">Receitas e gastos por mês</h2><p class="description">Selecione um mês para ver seus valores.</p></div><div class="legend"><span class="receipts"><i class="label-dot" aria-hidden="true"></i>Receitas</span><span class="expenses"><i class="label-dot" aria-hidden="true"></i>Gastos</span></div></div>
+        <div class="semester" aria-label="Semestre do gráfico"><button type="button" class="control" data-semester="0">1º semestre</button><button type="button" class="control" data-semester="1">2º semestre</button></div>
+        <div class="chart-body"><div id="axis" class="axis" aria-hidden="true"></div><div id="bars" class="bar-grid"></div></div>
+        <div class="selection" id="selection" aria-live="polite"></div>
+      </figure>
+      <section class="panel composition" aria-labelledby="composition-title">
+        <h2 id="composition-title">Composição dos gastos</h2>
+        <p class="description">Participação no total de despesas do ano.</p>
+        <div id="composition" class="number"></div>
+      </section>
+    </div>
+    <section class="panel table-panel" aria-labelledby="table-title">
+      <div class="panel-head"><div><h2 id="table-title">Detalhamento mensal</h2><p class="description">A taxa de poupança é o saldo do período dividido pela receita.</p></div></div>
+      <div id="rows"></div>
+    </section>
+  </main>
+  <script>
+    const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    const sample = [
+      [10600,4160,4420],[10600,4180,3860],[10600,4180,4910],[11350,4280,4750],[11350,4300,5970],[11350,4220,4230],
+      [11350,4290,5080],[11350,4325,4510],[11350,4325,5235],[11350,4370,4010],[15700,4370,4930],[16850,4470,6625],
+    ];
+    const factors = {2023: [.75,.84,.82], 2024: [.84,.91,.91], 2025: [.91,.95,.96], 2026: [1,1,1]};
+    const money = new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'});
+    const percent = new Intl.NumberFormat('pt-BR', {style:'percent',maximumFractionDigits:1});
+    const byId = id => document.getElementById(id);
+    const narrow = matchMedia('(max-width: 33rem)');
+    const readYear = () => Number(byId('year').value);
+    const ratio = (part, total) => total > 0 ? percent.format(part / total) : '—';
+    let selected = 11;
+    let semester = 1;
+
+    function summarize(receipts, fixed, variable) {
+      return {receipts, fixed, variable, expenses:fixed + variable, balance:receipts - fixed - variable};
+    }
+
+    function rowsForYear() {
+      const year = readYear();
+      return sample.map(values => summarize(...values.map((value, column) => Math.round(value * factors[year][column] * 100))));
+    }
+
+    function sum(rows) {
+      return summarize(...['receipts','fixed','variable'].map(field => rows.reduce((amount, row) => amount + row[field], 0)));
+    }
+
+    function brl(cents) { return money.format(cents / 100); }
+    function tone(cents) { return cents < 0 ? 'down' : cents > 0 ? 'up' : ''; }
+
+    function renderCards(total) {
+      const metrics = [
+        ['Taxa de poupança',ratio(total.balance,total.receipts),`${brl(total.balance)} de saldo`],
+        ['Receitas',brl(total.receipts),'Total no ano'],
+        ['Gastos',brl(total.expenses),'Fixos e variáveis'],
+        ['Gastos fixos',brl(total.fixed),`${ratio(total.fixed,total.expenses)} dos gastos`],
+        ['Gastos variáveis',brl(total.variable),`${ratio(total.variable,total.expenses)} dos gastos`],
+      ];
+      byId('cards').innerHTML = metrics.map(([label,value,note]) => `<div class="card"><dt>${label}</dt><dd class="value">${value}</dd><dd class="micro">${note}</dd></div>`).join('');
+      const fixedWidth = total.expenses ? total.fixed / total.expenses * 100 : 0;
+      byId('composition').innerHTML = `<p class="amount">${brl(total.expenses)}</p>
+        <div class="segmented" aria-hidden="true"><span class="fixed" style="width:${fixedWidth}%"></span><span class="variable" style="width:${total.expenses ? 100-fixedWidth : 0}%"></span></div>
+        <dl><div><dt class="fixed"><i class="label-dot" aria-hidden="true"></i>Fixos</dt><dd>${ratio(total.fixed,total.expenses)}<small>${brl(total.fixed)}</small></dd></div>
+        <div><dt class="variable"><i class="label-dot" aria-hidden="true"></i>Variáveis</dt><dd>${ratio(total.variable,total.expenses)}<small>${brl(total.variable)}</small></dd></div></dl>`;
+    }
+
+    function renderChart(rows) {
+      const ceiling = Math.max(500000, Math.ceil(Math.max(...rows.flatMap(row => [row.receipts,row.expenses])) / 400000) * 400000);
+      byId('axis').innerHTML = [1,.75,.5,.25,0].map(part => `<span>${(ceiling * part / 100000).toLocaleString('pt-BR')}${part ? ' mil' : ''}</span>`).join('');
+      byId('bars').innerHTML = rows.map((row,index) => {
+        if (narrow.matches && Math.floor(index / 6) !== semester) return '';
+        const label = `${months[index]}. Receitas ${brl(row.receipts)}. Gastos ${brl(row.expenses)}.`;
+        return `<button class="bar-button" type="button" data-month="${index}" aria-label="${label}" aria-pressed="${index === selected}"><span class="columns" aria-hidden="true"><span class="column receipts" style="--height:${row.receipts/ceiling*100}%"></span><span class="column expenses" style="--height:${row.expenses/ceiling*100}%"></span></span><span class="bar-month" aria-hidden="true">${months[index].slice(0,3)}</span></button>`;
+      }).join('');
+      const row = rows[selected];
+      byId('selection').innerHTML = `<strong>${months[selected]} ${readYear()}</strong><span>Receitas <b>${brl(row.receipts)}</b></span><span>Gastos <b>${brl(row.expenses)}</b></span><span>Saldo <b class="${tone(row.balance)}">${brl(row.balance)}</b></span><button class="jump" type="button" id="show-month">Ver na tabela ↓</button>`;
+      document.querySelectorAll('[data-semester]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.semester) === semester)));
+    }
+
+    const columns = [['Receitas','receipts'],['Gastos','expenses'],['Fixos','fixed'],['Variáveis','variable'],['Saldo','balance'],['Poupança','rate']];
+    function display(row, key) { return key === 'rate' ? ratio(row.balance,row.receipts) : brl(row[key]); }
+    function tableRow(label,row,index) {
+      return `<tr ${index === -1 ? '' : `id="table-month-${index}" tabindex="-1" data-selected="${index === selected}"`}><th scope="row">${label}</th>${columns.map(([,key]) => `<td class="${key === 'balance' || key === 'rate' ? tone(row.balance) : ''}">${display(row,key)}</td>`).join('')}</tr>`;
+    }
+    function fields(row, list = columns) {
+      return `<dl class="month-fields number">${list.map(([title,key]) => `<div><dt>${title}</dt><dd>${display(row,key)}</dd></div>`).join('')}</dl>`;
+    }
+    function renderTable(rows,total) {
+      byId('rows').innerHTML = `<div class="month-table"><table aria-label="Resumo por mês de ${readYear()}"><thead><tr><th scope="col">Mês</th>${columns.map(([label]) => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map((row,index) => tableRow(months[index],row,index)).join('')}</tbody><tfoot>${tableRow('Total do ano',total,-1)}</tfoot></table></div>
+        <div class="month-cards">${rows.map((row,index) => `<details id="card-month-${index}"${index === selected ? ' open' : ''}><summary>${months[index]}<span class="month-balance number ${tone(row.balance)}">${brl(row.balance)}<span hidden> de saldo</span></span></summary>${fields(row,columns.filter(([,key]) => key !== 'balance'))}</details>`).join('')}
+        <div class="mobile-total"><b>Total do ano</b>${fields(total)}</div></div>`;
+    }
+
+    function draw() {
+      const rows = rowsForYear();
+      const total = sum(rows);
+      byId('prev').disabled = readYear() === 2023;
+      byId('next').disabled = readYear() === 2026;
+      renderCards(total);
+      renderChart(rows);
+      renderTable(rows,total);
+    }
+
+    byId('year').addEventListener('change', draw);
+    byId('prev').addEventListener('click', () => { byId('year').value = readYear() - 1; draw(); });
+    byId('next').addEventListener('click', () => { byId('year').value = readYear() + 1; draw(); });
+    byId('bars').addEventListener('click', event => {
+      const button = event.target.closest('[data-month]');
+      if (!button) return;
+      selected = Number(button.dataset.month);
+      semester = Math.floor(selected / 6);
+      draw();
+      byId('bars').querySelector(`[data-month="${selected}"]`).focus();
+    });
+    document.querySelector('.semester').addEventListener('click', event => {
+      if (!event.target.matches('[data-semester]')) return;
+      semester = Number(event.target.dataset.semester);
+      if (Math.floor(selected / 6) !== semester) selected = semester * 6;
+      draw();
+    });
+    byId('selection').addEventListener('click', event => {
+      if (event.target.id !== 'show-month') return;
+      const mobile = matchMedia('(max-width: 48rem)').matches;
+      const target = byId(`${mobile ? 'card' : 'table'}-month-${selected}`);
+      if (mobile) target.open = true;
+      (mobile ? target.querySelector('summary') : target).focus({preventScroll:true});
+      target.scrollIntoView({block:'center'});
+    });
+    narrow.addEventListener('change', draw);
+    draw();
+    const tabs = document.querySelector('.tabs');
+    const annualTab = tabs.querySelector('strong');
+    tabs.scrollLeft = annualTab.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - annualTab.offsetWidth) / 2;
+  </script>
+</body>
+</html>

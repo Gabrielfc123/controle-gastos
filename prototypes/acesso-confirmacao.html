@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'none'; base-uri 'none'">
+  <title>Entrar e criar conta | Prévia do Controle de Gastos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../frontend/design-system.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 400 .9375rem/1.5 var(--font-ui); }
+    h1, h2, p { margin: 0; }
+    h1, h2 { line-height: 1.15; letter-spacing: -.035em; }
+    h1 { font-size: clamp(1.5rem, 3vw, 2rem); }
+    h2 { font-size: 1.35rem; }
+    [hidden] { display: none !important; }
+    .wrap { width: min(100% - 2 * var(--page-gutter), 62rem); margin-inline: auto; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .header-row { min-height: 4.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding-block: .55rem; }
+    .brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; }
+    .mark { display: grid; align-content: center; gap: .15rem; width: 1.55rem; height: 1.55rem; padding: .32rem; border-radius: .38rem; color: var(--on-accent); background: var(--accent); }
+    .mark i { width: 100%; height: 2px; border-radius: 2px; background: currentColor; }
+    .mark i:nth-child(2) { width: 70%; }
+    .mark i:nth-child(3) { width: 45%; }
+    main { padding-block: 1.45rem 2rem; }
+    .page-note { color: var(--text2); margin-top: .25rem; font-size: .875rem; }
+    .forms { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 1rem; margin-top: 1rem; }
+    .form-card { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: clamp(.9rem, 3vw, 1.45rem); }
+    .form-card h2 { margin-bottom: .85rem; }
+    form { display: grid; gap: .78rem; }
+    .field { display: grid; gap: .2rem; min-width: 0; }
+    .field label, .theme-label { color: var(--text2); font-size: .8125rem; font-weight: 600; }
+    button, input, select { font: inherit; }
+    input, select {
+      min-height: 44px; min-width: 0; padding: .4rem .6rem;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    }
+    input { width: 100%; }
+    input::placeholder { color: var(--text2); }
+    input[aria-invalid="true"] { border-color: var(--red); }
+    .theme-label { display: flex; align-items: center; gap: .45rem; }
+    .password-control { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .35rem; }
+    .button { min-height: 44px; padding: .4rem .75rem; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: .875rem; font-weight: 600; }
+    button, summary, select { cursor: pointer; touch-action: manipulation; }
+    .button:hover { background: var(--accent-soft); border-color: var(--link); }
+    .button.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+    .button.primary:hover { background: var(--accent-h); }
+    .remember { display: inline-flex; align-items: center; justify-self: start; gap: .45rem; min-height: 44px; font-size: .875rem; cursor: pointer; }
+    .remember input { width: 1rem; height: 1rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
+    .hint, .message { font-size: .8125rem; }
+    .hint { color: var(--text2); }
+    .error { color: var(--red); overflow-wrap: anywhere; }
+    .success { color: var(--green); }
+    .status { border-inline-start: .18rem solid var(--green); background: var(--surface2); border-radius: var(--radius-sm); padding: .5rem .7rem; }
+    @media (max-width: 39rem) {
+      .forms { grid-template-columns: minmax(0,1fr); }
+      input, select { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap header-row">
+      <span class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Controle de Gastos</span>
+      <label class="theme-label" for="preview-theme">Tema
+        <select id="preview-theme"><option value="system">Automático</option><option value="light">Claro</option><option value="dark">Escuro</option></select>
+      </label>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>Acesso à conta</h1>
+    <p class="page-note">Para testar o login, use <strong>demo@exemplo.test</strong> e a senha <strong>Demo1234</strong>.</p>
+    <div class="forms">
+      <section class="form-card" aria-labelledby="login-title">
+        <h2 id="login-title">Entrar</h2>
+        <form id="login" method="post" novalidate>
+          <div class="field">
+            <label for="login-email">E-mail</label>
+            <input id="login-email" name="username" type="email" autocomplete="username" required maxlength="254" spellcheck="false" placeholder="voce@exemplo.com" aria-describedby="login-email-error">
+            <p class="message error" id="login-email-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="login-password">Senha</label>
+            <div class="password-control">
+              <input id="login-password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-password-error">
+              <button class="button" type="button" data-password="login-password" aria-label="Mostrar senha de acesso">Mostrar</button>
+            </div>
+            <p class="message error" id="login-password-error" hidden></p>
+          </div>
+          <label class="remember"><input id="save-password" type="checkbox"> Salvar senha</label>
+          <button class="button primary" type="submit">Entrar</button>
+          <p class="message status success" role="status" id="login-status" hidden></p>
+        </form>
+      </section>
+      <section class="form-card" aria-labelledby="register-title">
+        <h2 id="register-title">Criar conta</h2>
+        <form id="register" method="post" novalidate>
+          <div class="field">
+            <label for="register-email">E-mail</label>
+            <input id="register-email" name="email" type="email" autocomplete="username" required maxlength="254" spellcheck="false" placeholder="voce@exemplo.com" aria-describedby="register-email-error">
+            <p class="message error" id="register-email-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="register-email-confirm">Confirme o e-mail</label>
+            <input id="register-email-confirm" name="confirm-email" type="email" autocomplete="off" required maxlength="254" spellcheck="false" aria-describedby="register-email-confirm-error">
+            <p class="message error" id="register-email-confirm-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="register-password">Senha</label>
+            <div class="password-control">
+              <input id="register-password" name="new-password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" aria-describedby="password-hint register-password-error">
+              <button class="button" type="button" data-password="register-password" aria-label="Mostrar nova senha">Mostrar</button>
+            </div>
+            <p class="hint" id="password-hint">Use de 8 a 72 caracteres.</p>
+            <p class="message error" id="register-password-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="register-password-confirm">Confirme a senha</label>
+            <div class="password-control">
+              <input id="register-password-confirm" name="confirm-password" type="password" autocomplete="new-password" required maxlength="72" aria-describedby="register-password-confirm-error">
+              <button class="button" type="button" data-password="register-password-confirm" aria-label="Mostrar confirmação da senha">Mostrar</button>
+            </div>
+            <p class="message error" id="register-password-confirm-error" hidden></p>
+          </div>
+          <button class="button primary" type="submit">Criar conta</button>
+          <p class="message status success" role="status" id="register-status" hidden></p>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script>
+    const get = id => document.getElementById(id);
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    function syncTheme() {
+      const selection = get('preview-theme').value;
+      document.documentElement.dataset.theme = selection === 'system' ? (system.matches ? 'dark' : 'light') : selection;
+    }
+    get('preview-theme').addEventListener('change', syncTheme);
+    system.addEventListener('change', syncTheme);
+    syncTheme();
+
+    for (const button of document.querySelectorAll('[data-password]')) {
+      const showLabel = button.getAttribute('aria-label');
+      button.addEventListener('click', () => {
+        const input = get(button.dataset.password);
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        button.setAttribute('aria-label', visible ? showLabel.replace(/^Mostrar/u, 'Ocultar') : showLabel);
+        button.textContent = visible ? 'Ocultar' : 'Mostrar';
+      });
+    }
+
+    const emailKey = input => input.value.trim().toLowerCase();
+    const validEmail = input => Boolean(input.value.trim()) && !input.validity.typeMismatch;
+    const example = { email: 'demo@exemplo.test', password: 'Demo1234' };
+    const savedExampleKey = 'controle-gastos.preview.saved-demo';
+    const loginEmail = get('login-email');
+    const loginPassword = get('login-password');
+    const savePassword = get('save-password');
+    let filledFromExample = false;
+
+    function hasSavedExample() {
+      try { return localStorage.getItem(savedExampleKey) === '1'; } catch { return false; }
+    }
+
+    function fillExampleIfSaved() {
+      const canFill = hasSavedExample() && emailKey(loginEmail) === example.email;
+      if (!canFill && filledFromExample) {
+        loginPassword.value = '';
+        savePassword.checked = false;
+        filledFromExample = false;
+      }
+      if (canFill && !loginPassword.value) {
+        loginPassword.value = example.password;
+        savePassword.checked = true;
+        filledFromExample = true;
+      }
+    }
+
+    if (hasSavedExample()) loginEmail.value = example.email;
+    fillExampleIfSaved();
+    loginEmail.addEventListener('input', fillExampleIfSaved);
+    loginPassword.addEventListener('input', () => { filledFromExample = false; });
+
+    function completeLogin() {
+      if (!savePassword.checked) return 'Entrada simulada.';
+      if (emailKey(loginEmail) !== example.email || loginPassword.value !== example.password) {
+        return 'Entrada simulada. Para testar o salvamento, use a conta de demonstração acima.';
+      }
+      try {
+        localStorage.setItem(savedExampleKey, '1');
+        return 'Exemplo salvo. Recarregue a página neste navegador para testar o preenchimento.';
+      } catch {
+        return 'Entrada simulada. O armazenamento está indisponível neste navegador.';
+      }
+    }
+
+    function fieldError(input, message) {
+      const target = get(input.id + '-error');
+      target.textContent = message;
+      target.hidden = !message;
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+      return Boolean(message);
+    }
+
+    function simulate(formId, validations, onValid) {
+      const form = get(formId);
+      const status = get(formId + '-status');
+      for (const [id, validate] of validations) {
+        const input = get(id);
+        input.addEventListener('blur', () => {
+          if (input.value) fieldError(input, validate(input));
+        });
+        input.addEventListener('input', () => {
+          status.hidden = true;
+          for (const [fieldId, check] of validations) {
+            const field = get(fieldId);
+            if (field.hasAttribute('aria-invalid')) fieldError(field, check(field));
+          }
+        });
+      }
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        status.hidden = true;
+        let firstInvalid;
+        for (const [id, validate] of validations) {
+          const input = get(id);
+          if (fieldError(input, validate(input))) firstInvalid ??= input;
+        }
+        if (firstInvalid) {
+          firstInvalid.focus();
+          return;
+        }
+        status.textContent = onValid();
+        status.hidden = false;
+      });
+    }
+
+    simulate('login', [
+      ['login-email', input => validEmail(input) ? '' : 'Informe um e-mail válido.'],
+      ['login-password', input => input.value ? '' : 'Digite sua senha.']
+    ], completeLogin);
+
+    simulate('register', [
+      ['register-email', input => validEmail(input) ? '' : 'Informe um e-mail válido.'],
+      ['register-email-confirm', input => !validEmail(input) ? 'Repita o e-mail.' :
+        emailKey(input) === emailKey(get('register-email')) ? '' : 'Os e-mails são diferentes. Confira os dois campos.'],
+      ['register-password', input => input.value.length >= 8 && input.value.length <= 72 ? '' : 'Use de 8 a 72 caracteres.'],
+      ['register-password-confirm', input => !input.value ? 'Repita a senha.' :
+        input.value === get('register-password').value ? '' : 'As senhas são diferentes. Confira os dois campos.']
+    ], () => 'E-mails e senhas conferidos. No cadastro real, o próximo passo é confirmar o endereço pelo e-mail recebido.');
+  </script>
+</body>
+</html>

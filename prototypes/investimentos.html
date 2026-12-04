@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investimentos | Controle de Gastos</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0d1117; --surface: #111827; --border: #263246; --text: #f3f4f6;
+  --muted: #a4aec2; --accent: #a9adff; --green: #6ee7b7;
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+header { border-bottom: 1px solid var(--border); background: var(--surface); }
+header div, main { max-width: 1200px; margin: auto; padding-inline: clamp(16px, 4vw, 46px); }
+header div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 58px; }
+.sample { color: var(--muted); font-size: .77rem; }
+main { padding-block: 30px 52px; }
+.heading, .toolbar, .panel-head, .modal-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(1.65rem, 5vw, 2.45rem); letter-spacing: -.04em; }
+h2 { font-size: 1.07rem; }
+.heading p, .caption { color: var(--muted); font-size: .88rem; margin-top: 5px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+button, select, input { font: inherit; }
+button, select, input { border: 1px solid var(--border); border-radius: 8px; min-height: 42px; padding: 8px 12px; background: #171f30; color: var(--text); }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.primary { color: #161838; background: #b5b7ff; border-color: #b5b7ff; font-weight: 700; }
+.summary { display: grid; grid-template-columns: 1.58fr 1fr 1fr; margin: 27px 0 21px; border-block: 1px solid var(--border); }
+.metric { padding: 18px 20px; min-width: 0; }
+.metric + .metric { border-left: 1px solid var(--border); }
+.metric:first-child { padding-left: 0; }
+.metric span, dt { color: var(--muted); font-size: .83rem; }
+.metric small { display: block; margin-top: 5px; color: var(--muted); font-size: .78rem; }
+.metric strong { display: block; margin-top: 6px; font-size: clamp(1.12rem, 3vw, 1.8rem); font-weight: 650; letter-spacing: -.03em; }
+.metric:first-child strong { font-size: clamp(1.55rem, 4vw, 2.65rem); }
+.green { color: var(--green); }
+.visuals { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; min-width: 0; padding: 17px; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { border-color: transparent; background: transparent; color: var(--muted); font-size: .86rem; }
+.tabs [aria-selected="true"] { background: #25284a; color: #d6d8ff; }
+canvas { display: block; width: 100%; height: 174px; margin-top: 8px; }
+.allocation { display: grid; gap: 10px; margin-top: 14px; }
+.allocation-row { display: grid; grid-template-columns: 11px 1fr auto; align-items: center; gap: 8px; font-size: .85rem; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+.bar { display: flex; height: 9px; border-radius: 4px; overflow: hidden; margin-top: 14px; }
+.bar span + span { border-left: 2px solid var(--surface); }
+.history { margin-top: 16px; padding-bottom: 4px; }
+.toolbar { padding-block: 9px 12px; align-items: stretch; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.rows { width: 100%; border-collapse: collapse; text-align: left; font-size: .91rem; }
+.rows th { color: var(--muted); font-weight: 500; font-size: .78rem; }
+.rows th, .rows td { padding: 10px 8px; border-top: 1px solid var(--border); }
+.rows th:last-child, .rows td:last-child { text-align: right; }
+.rows td strong { display: block; }
+.rows small { display: block; color: var(--muted); margin-top: 3px; }
+.rows .mobile-date { display: none; }
+.link { text-align: left; color: var(--accent); border: 0; background: transparent; padding: 0; min-height: 0; }
+.link:hover { text-decoration: underline; }
+.num { font-variant-numeric: tabular-nums; }
+.empty { color: var(--muted); padding: 17px 8px; }
+.note { color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; margin: 12px 0 4px; font-size: .84rem; }
+.pending { color: #f6ca91; }
+.import-list { display: grid; grid-template-columns: 1fr; gap: 0; margin: 14px 0 10px; }
+.import-list div { border-top: 1px solid var(--border); padding: 9px 0; display: grid; gap: 3px; }
+.import-list dd { margin: 0; }
+.table-notice { padding: 0 3px 10px; color: var(--muted); font-size: .82rem; }
+dialog strong { font-weight: 650; }
+dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 15px; width: min(510px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 20px; }
+dialog::backdrop { background: #05070bc9; }
+dialog h2 { font-size: 1.3rem; }
+.modal-actions { justify-content: flex-end; margin-top: 16px; }
+dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+dd { margin: 4px 0 0; }
+label { display: grid; gap: 5px; margin-top: 12px; color: var(--muted); }
+label :is(select, input) { width: 100%; }
+.status { margin-top: 13px; color: var(--green); font-size: .86rem; }
+.status:empty { display: none; }
+@media (max-width: 740px) {
+  .visuals { grid-template-columns: 1fr; }
+  .wide { display: none; }
+  .rows .mobile-date { display: block; }
+}
+@media (max-width: 480px) {
+  main { padding-top: 20px; }
+  .summary { grid-template-columns: 1fr 1fr; }
+  .metric:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--border); }
+  .metric:nth-child(2) { padding-left: 0; border-left: 0; }
+  .metric { padding: 12px 10px; }
+  .panel { padding: 13px; }
+  .filters select { max-width: 100%; }
+  .rows th, .rows td { padding-inline: 3px; overflow-wrap: anywhere; }
+}
+</style>
+<header><div><strong>Controle de Gastos</strong><span class="sample">Protótipo com dados fictícios</span></div></header>
+<main>
+  <div class="heading">
+    <div><h1>Investimentos</h1><p>Posições, movimentações e proventos da sua carteira.</p></div>
+    <div class="actions"><button id="import-button">Importar B3</button><button class="primary" id="new-entry">+ Novo provento</button></div>
+  </div>
+  <p class="status" id="status" role="status"></p>
+  <section class="summary" aria-label="Resumo da carteira">
+    <div class="metric"><span id="total-label">Patrimônio</span><strong class="num" id="total"></strong><small id="total-note"></small></div>
+    <div class="metric"><span>Aportes líquidos</span><strong class="num" id="contributed">—</strong><small>Histórico de aportes incompleto</small></div>
+    <div class="metric"><span id="income-label">Proventos recebidos</span><strong class="num green" id="income"></strong><small id="income-note"></small></div>
+  </section>
+  <div class="visuals">
+    <section class="panel">
+      <div class="panel-head"><h2>Evolução do patrimônio na B3</h2><span class="sample" id="chart-count"></span></div>
+      <canvas id="chart" role="img" aria-label="Evolução do patrimônio em reais"></canvas>
+      <p class="caption" id="chart-caption"></p>
+    </section>
+    <section class="panel"><h2>Alocação por classe</h2><div class="bar" id="bar" aria-hidden="true"></div><div class="allocation" id="allocation"></div></section>
+  </div>
+  <section class="panel history" aria-label="Detalhes da carteira">
+    <div class="toolbar">
+      <div class="tabs" role="tablist" aria-label="Dados da carteira">
+        <button id="tab-positions" role="tab" aria-controls="content" aria-selected="true" data-tab="positions">Carteira</button>
+        <button id="tab-movements" role="tab" aria-controls="content" aria-selected="false" data-tab="movements" tabindex="-1">Movimentações</button>
+        <button id="tab-income" role="tab" aria-controls="content" aria-selected="false" data-tab="income" tabindex="-1">Proventos</button>
+      </div>
+      <div class="filters">
+        <select id="income-period" aria-label="Período dos proventos" hidden></select>
+        <select id="income-status" aria-label="Situação dos proventos" hidden><option value="">Todos os status</option><option value="received">Recebidos</option><option value="expected">Previstos</option></select>
+        <select id="filter" aria-label="Filtrar por classe"><option value="">Todas as classes</option></select>
+      </div>
+    </div>
+    <div id="content" role="tabpanel" aria-labelledby="tab-positions" tabindex="0"></div>
+  </section>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="panel-head"><h2 id="dialog-title"></h2><form method="dialog"><button aria-label="Fechar">✕</button></form></div>
+  <div id="dialog-content"></div>
+</dialog>
+<script>
+const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 5 });
+const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+const classes = {
+  'Renda fixa': '#818cf8', 'Ações': '#5ee1bf', 'FIIs': '#f6b96f',
+  'Exterior': '#60a5fa', 'Cripto': '#e993b8', 'Moedas': '#bda8e9', 'Fundos': '#d8df91'
+};
+const assets = [
+  { id:'cdb-a', symbol:'CDB Banco Horizonte', institution:'Banco Horizonte', kind:'Renda fixa', maturity:'15/09/2028', lot:'Aplicação 1' },
+  { id:'cdb-b', symbol:'CDB Banco Horizonte', institution:'Banco Horizonte', kind:'Renda fixa', maturity:'15/09/2028', lot:'Aplicação 2' },
+  { id:'banco', symbol:'BBAS3', institution:'Corretora Aurora', kind:'Ações' },
+  { id:'hglg', symbol:'HGLG11', institution:'Corretora Aurora', kind:'FIIs' },
+  { id:'sold', symbol:'ITSA4', institution:'Corretora Aurora', kind:'Ações' },
+  { id:'voo', symbol:'VOO', institution:'Corretora exterior', kind:'Exterior', currency:'USD', fx:5.40, fxDate:'28/11/2026' },
+  { id:'btc', symbol:'BTC', institution:'Carteira própria', kind:'Cripto' },
+  { id:'usd', symbol:'Dólar americano', institution:'Conta global', kind:'Moedas', currency:'USD', fx:5.40, fxDate:'28/11/2026' },
+  { id:'fund', symbol:'Fundo multimercado', institution:'Banco Horizonte', kind:'Fundos' }
+];
+const manualPositions = [
+  { asset:'voo', qty:3, balance:8748, date:'2026-11', cost:7950 },
+  { asset:'btc', qty:0.021, balance:10605, date:'2026-11', cost:8757 },
+  { asset:'usd', qty:1200, balance:6480, date:'2026-11', cost:6228 },
+  { asset:'fund', qty:1, balance:3870, date:'2026-11', cost:3600 }
+];
+const reports = {
+  '2026-10': {
+    positions:[{asset:'cdb-a',qty:5000,balance:5238.90},{asset:'cdb-b',qty:8000,balance:8216.40},
+      {asset:'banco',qty:100,balance:2245},{asset:'hglg',qty:65,balance:10270},{asset:'sold',qty:30,balance:294}],
+    income:[{id:'b3-oct-1',date:'2026-10-23',asset:'hglg',type:'Rendimento de FII',amount:71.50,received:true}],
+    trades:[]
+  },
+  '2026-11': {
+    positions:[{asset:'cdb-a',qty:5000,balance:5292.18},{asset:'cdb-b',qty:8000,balance:8294.86},
+      {asset:'banco',qty:121,balance:2773.32},{asset:'hglg',qty:65,balance:10452}],
+    income:[{id:'b3-nov-1',date:'2026-11-27',asset:'hglg',type:'Rendimento de FII',amount:71.50,received:true},
+      {id:'b3-nov-2',date:'2026-11-23',asset:'banco',type:'Dividendo',amount:42.75,received:true}],
+    trades:[{id:'b3-nov-3',date:'2026-11-03',asset:'banco',originalCode:'BBAS3F',type:'Compra',qty:21,unit:22.80},
+      {id:'b3-nov-4',date:'2026-11-13',asset:'sold',type:'Venda',qty:30,unit:10.48}]
+  },
+  '2026-12': {
+    positions:[{asset:'cdb-a',qty:5000,balance:5346.86},{asset:'cdb-b',qty:8000,balance:8378.42},
+      {asset:'banco',qty:125,balance:2943.75},{asset:'hglg',qty:65,balance:10523.50}],
+    income:[{id:'b3-dec-1',date:'2026-12-18',asset:'hglg',type:'Rendimento de FII',amount:74.75,received:true}],
+    trades:[{id:'b3-dec-2',date:'2026-12-10',asset:'banco',originalCode:'BBAS3F',type:'Compra',qty:4,unit:23.20}]
+  }
+};
+const entries = [
+  ...reports['2026-11'].income, ...reports['2026-11'].trades,
+  {date:'2026-11-15',asset:'btc',type:'Transferência própria',amount:630},
+  {date:'2026-12-22',asset:'cdb-a',type:'Juros',amount:72,received:false}
+];
+const state = {tab:'positions',period:'2026-11',imported:new Set(['2026-11']),costs:new Map()};
+const periodFormat = new Intl.DateTimeFormat('pt-BR', {month:'long', year:'numeric', timeZone:'UTC'});
+const shortPeriod = new Intl.DateTimeFormat('pt-BR', {month:'short', year:'2-digit', timeZone:'UTC'});
+const monthName = new Intl.DateTimeFormat('pt-BR', {month:'long',timeZone:'UTC'});
+const $ = id => document.getElementById(id);
+const assetById = id => assets.find(asset => asset.id === id);
+const dateOf = period => new Date(period + '-01T00:00:00Z');
+const reportDate = period => periodFormat.format(dateOf(period));
+const latestReport = () => [...state.imported].sort().at(-1);
+const totalOf = rows => rows.reduce((sum, row) => sum + row.balance, 0);
+const costKey = (asset, date) => `${asset}/${date}`;
+const positions = () => [...reports[latestReport()].positions.map(item => ({...item,date:latestReport()})), ...manualPositions]
+  .map(item => ({...assetById(item.asset),...item,cost:state.costs.get(costKey(item.asset,item.date)) ?? item.cost}));
+const formatDate = date => date.split('-').reverse().join('/');
+const privateCopy = 'Simulação local. Os dados voltam ao exemplo quando você recarrega.';
+
+function render() {
+  const rows = positions();
+  const total = totalOf(rows);
+  $('total-label').textContent = 'Patrimônio das posições';
+  $('total-note').textContent = `B3 em ${reportDate(latestReport())}. Posições manuais com datas próprias.`;
+  $('total').textContent = money.format(total);
+  $('income-label').textContent = `Proventos em ${monthName.format(dateOf(state.period))}`;
+  const receipts = entries.filter(entry => entry.received === true && entry.date.startsWith(state.period));
+  $('income').textContent = receipts.length || state.imported.has(state.period)
+    ? money.format(receipts.reduce((sum, entry) => sum + entry.amount, 0)) : '—';
+  $('income-note').textContent = state.imported.has(state.period)
+    ? `Recebidos em ${reportDate(state.period)}` : 'Sem relatório desse mês';
+  $('income-period').replaceChildren(...Object.keys(reports).map(period => new Option(reportDate(period), period)));
+  $('income-period').value = state.period;
+  const group = Object.entries(classes).map(([kind, color]) => {
+    const sum = totalOf(rows.filter(item => item.kind === kind));
+    return {kind, color, ratio:sum / total};
+  }).sort((a, b) => b.ratio - a.ratio);
+  $('bar').innerHTML = group.map(item => `<span style="width:${item.ratio * 100}%;background:${item.color}"></span>`).join('');
+  $('allocation').innerHTML = group.map(item => `<div class="allocation-row"><span class="dot" style="--dot:${item.color}"></span><span>${item.kind}</span><span class="num">${percent.format(item.ratio)}</span></div>`).join('');
+  drawChart();
+  renderTable();
+}
+
+function drawChart() {
+  const canvas = $('chart');
+  const { width, height } = canvas.getBoundingClientRect();
+  if (!width) return;
+  const dpr = devicePixelRatio || 1;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const periods = [...state.imported].sort();
+  const values = periods.map(period => totalOf(reports[period].positions));
+  const labels = periods.map(period => shortPeriod.format(dateOf(period)));
+  const low = Math.floor(Math.min(...values) / 5000) * 5000 - 2000;
+  const high = Math.ceil(Math.max(...values) / 5000) * 5000;
+  const left = 50, right = width - 14, top = 14, bottom = height - 25;
+  ctx.font = '11px "Segoe UI", sans-serif';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i <= 3; i++) {
+    const y = top + i * (bottom - top) / 3;
+    ctx.strokeStyle = '#283548';
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+    ctx.fillStyle = '#a4aec2'; ctx.textAlign = 'left';
+    ctx.fillText(Math.round((high - (high - low) * i / 3) / 1000) + ' mil', 1, y);
+  }
+  const points = values.map((amount, index) => [
+    values.length === 1 ? (left + right) / 2 : left + (right - left) * index / (values.length - 1),
+    bottom - (bottom - top) * (amount - low) / (high - low)
+  ]);
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#a9adff'; ctx.stroke();
+  ctx.fillStyle = '#d6d8ff';
+  for (const [x, y] of points) { ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#a4aec2';
+  labels.forEach((label, index) => {
+    if (width < 460 && labels.length > 6 && index !== labels.length - 1 &&
+        (index % 2 || index === labels.length - 2)) return;
+    ctx.textAlign = labels.length === 1 ? 'center' : index === labels.length - 1 ? 'right' : index === 0 ? 'left' : 'center';
+    ctx.fillText(label, points[index][0], height - 8);
+  });
+  $('chart-count').textContent = `${periods.length} ${periods.length === 1 ? 'mês disponível' : 'meses disponíveis'}`;
+  $('chart-caption').textContent = periods.length === 1
+    ? `Posição inicial de ${reportDate(periods[0])}. Importe outro mês para comparar.`
+    : `Valores informados pela B3 de ${reportDate(periods[0])} a ${reportDate(periods.at(-1))}.`;
+  canvas.setAttribute('aria-label', periods.map((period, index) => `${reportDate(period)}: ${money.format(values[index])}`).join('. '));
+}
+
+function renderTable() {
+  const kind = $('filter').value;
+  const current = $('content');
+  const incomeOnly = state.tab === 'income';
+  $('income-period').hidden = !incomeOnly;
+  $('income-status').hidden = !incomeOnly;
+  current.setAttribute('aria-labelledby', 'tab-' + state.tab);
+  if (state.tab === 'positions') {
+    const rows = positions().filter(item => !kind || item.kind === kind).sort((a, b) => b.balance - a.balance);
+    current.innerHTML = rows.length ? `<table class="rows"><thead><tr><th>Ativo</th><th class="wide">Classe</th><th class="wide">Quantidade</th><th>Valor de referência</th></tr></thead><tbody>
+      ${rows.map(item => `<tr><td><button class="link" data-asset="${item.id}"><strong>${item.symbol}</strong></button><small>${item.lot ? `${item.lot} · ` : ''}${item.institution}</small>${item.cost == null ? '<small class="pending">Custo pendente</small>' : ''}</td><td class="wide">${item.kind}</td><td class="wide num">${number.format(item.qty)}</td><td class="num"><strong>${money.format(item.balance)}</strong><small>${shortPeriod.format(dateOf(item.date))}</small></td></tr>`).join('')}
+      </tbody></table>` : '<p class="empty">Nenhuma posição nessa classe.</p>';
+    return;
+  }
+  const status = $('income-status').value;
+  const rows = entries.filter(entry => {
+    if (kind && assetById(entry.asset).kind !== kind) return false;
+    if (!incomeOnly) return typeof entry.received !== 'boolean';
+    return typeof entry.received === 'boolean' && entry.date.startsWith(state.period)
+      && (!status || entry.received === (status === 'received'));
+  }).sort((a,b) => b.date.localeCompare(a.date));
+  const notice = incomeOnly ? `Cobertura B3: ${[...state.imported].sort().map(reportDate).join(', ')}. Projeções de lançamento manual identificadas na lista.`
+    : 'As negociações dos relatórios aparecem no histórico. O saldo vem da seção Posições de cada fechamento.';
+  current.innerHTML = `<p class="table-notice">${notice}</p>` + (rows.length ? `<table class="rows"><thead><tr><th>${incomeOnly ? 'Provento' : 'Movimentação'}</th><th class="wide">Data</th><th>${incomeOnly ? 'Valor líquido' : 'Valor da operação'}</th></tr></thead><tbody>
+    ${rows.map(entry => `<tr><td><strong>${entry.type}</strong><small>${assetById(entry.asset).symbol}${entry.originalCode ? ` · Código no extrato ${entry.originalCode}` : ''}</small>${entry.qty ? `<small>${number.format(entry.qty)} unidades a ${money.format(entry.unit)}</small>` : ''}<small class="mobile-date">${formatDate(entry.date)}</small></td><td class="wide">${formatDate(entry.date)}</td><td class="num"><strong class="${entry.received ? 'green' : ''}">${money.format(entry.amount ?? entry.qty * entry.unit)}</strong><small>${incomeOnly ? entry.received ? 'Recebido' : 'Previsto · Manual' : ''}</small></td></tr>`).join('')}
+    </tbody></table>` : '<p class="empty">Nenhum registro para os filtros selecionados.</p>');
+}
+
+function setTab(button) {
+  state.tab = button.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(item => {
+    item.setAttribute('aria-selected', String(item === button));
+    item.tabIndex = item === button ? 0 : -1;
+  });
+  renderTable();
+}
+
+function openDialog(title, html) {
+  $('dialog-title').textContent = title;
+  $('dialog-content').innerHTML = html;
+  $('dialog').showModal();
+}
+
+function showAsset(item) {
+  const native = item.currency ? [[`Posição em ${item.currency}`, new Intl.NumberFormat('pt-BR', {style:'currency', currency:item.currency}).format(item.balance / item.fx)], ['Câmbio de referência', `${money.format(item.fx)} em ${item.fxDate}`]] : [];
+  const facts = [
+    ['Classe', item.kind], ['Instituição / carteira', item.institution],
+    ['Quantidade', number.format(item.qty)], ['Valor de referência', money.format(item.balance)],
+    ['Data de referência', reportDate(item.date)], ['Origem', manualPositions.some(position => position.asset === item.id) ? 'Registro manual' : 'Relatório da B3'],
+    ...(item.maturity ? [['Vencimento', item.maturity], ['Aplicação', item.lot]] : []), ...native,
+    ['Custo total da posição', item.cost == null ? '<span class="pending">Custo pendente</span>' : money.format(item.cost)],
+    ...(item.cost == null ? [] : [['Variação sobre o custo', money.format(item.balance - item.cost)]])
+  ];
+  openDialog(item.symbol, `<dl>${facts.map(([key, val]) => `<div><dt>${key}</dt><dd class="num">${val}</dd></div>`).join('')}</dl>
+    <form id="cost-form"><label>Custo total da posição em reais<input id="cost-amount" type="number" inputmode="decimal" min="0.01" max="1000000000" step="0.01" value="${item.cost ?? ''}" required></label>
+    <p class="caption">Use o custo de aquisição da quantidade acima.</p>
+    <div class="modal-actions"><button type="submit" class="primary">Salvar custo no exemplo</button></div></form>`);
+  $('cost-form').addEventListener('submit', event => {
+    event.preventDefault();
+    state.costs.set(costKey(item.id,item.date), $('cost-amount').valueAsNumber);
+    $('dialog').close();
+    $('status').textContent = 'Custo informado na simulação.';
+    render();
+  });
+}
+
+function showImport() {
+  openDialog('Revisar importação da B3', `<p class="caption">Escolha um relatório fictício para testar a conferência.</p>
+    <label>Relatório mensal<select id="import-period">${['2026-12','2026-11','2026-10'].map(period => `<option value="${period}">${reportDate(period)}</option>`).join('')}</select></label>
+    <div id="import-review"></div>`);
+  const select = $('import-period');
+  select.value = Object.keys(reports).find(period => period > latestReport()) ?? latestReport();
+  select.addEventListener('change', renderImportReview);
+  renderImportReview();
+}
+
+function renderImportReview() {
+  const period = $('import-period').value;
+  const report = reports[period];
+  const imported = state.imported.has(period);
+  const historical = period < latestReport();
+  const label = imported ? 'Já importado' : historical ? 'Adicionar ao histórico' : 'Atualizar posição da B3';
+  const existing = reports[latestReport()].positions;
+  const changed = report.positions.filter(row => {
+    const prior = existing.find(item => item.asset === row.asset);
+    return !prior || prior.qty !== row.qty;
+  });
+  const difference = historical || imported ? '' : changed.map(row => {
+    const prior = existing.find(item => item.asset === row.asset);
+    return `${assetById(row.asset).symbol}: ${number.format(prior?.qty ?? 0)} → ${number.format(row.qty)} unidades.`;
+  }).join(' ');
+  $('import-review').innerHTML = `<dl class="import-list">
+    <div><dt>Posições</dt><dd><strong>${report.positions.length} posições</strong> · ${money.format(totalOf(report.positions))}</dd>
+    <dd class="caption">${historical ? 'A posição mais recente continua sendo a referência da carteira.' :
+      'Os CDBs com mesmo vencimento permanecem em aplicações distintas.'} ${difference}</dd></div>
+    <div><dt>Proventos</dt><dd><strong>${report.income.length} ${report.income.length === 1 ? 'pagamento' : 'pagamentos'}</strong> · ${money.format(report.income.reduce((sum, item) => sum + item.amount, 0))} líquidos</dd></div>
+    <div><dt>Negociações</dt><dd><strong>${report.trades.length} ${report.trades.length === 1 ? 'registro' : 'registros'}</strong> no histórico</dd>
+    ${report.trades.length ? '<dd class="caption">BBAS3F corresponde a BBAS3. As quantidades do fechamento já incluem as compras do mês.</dd>' : ''}</div>
+    </dl><p class="note">${imported ? 'Este relatório já foi usado na simulação.' : 'O relatório será incorporado no mês de referência.'}</p>
+    <form method="dialog" class="modal-actions"><button>Fechar</button>${imported ? `<span class="pending">${label}</span>` :
+    `<button type="button" class="primary" id="accept-import">${label}</button>`}</form>`;
+  $('accept-import')?.addEventListener('click', () => {
+    state.imported.add(period);
+    entries.push(...report.income,...report.trades);
+    state.period = period;
+    $('dialog').close();
+    $('status').textContent = historical ? 'Relatório adicionado ao histórico.' : 'Posição de referência atualizada.';
+    render();
+  });
+}
+
+function showEntry() {
+  openDialog('Novo provento', `<p class="caption">${privateCopy}</p>
+    <form id="entry-form">
+      <label>Ativo<select id="entry-asset">${assets.map(item => `<option value="${item.id}">${item.symbol}${item.lot ? ` · ${item.lot}` : ''}</option>`).join('')}</select></label>
+      <label>Tipo<select id="entry-type"><option>Dividendo</option><option>Rendimento de FII</option><option>Juros</option><option>Staking</option></select></label>
+      <label>Situação<select id="entry-status"><option value="received">Recebido</option><option value="expected">Previsto</option></select></label>
+      <label>Data<input id="entry-date" type="date" value="${state.period}-15" min="2026-10-01" max="2026-12-31" required></label>
+      <label>Valor líquido em reais<input id="entry-amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" required></label>
+      <div class="modal-actions"><button type="button" id="cancel-entry">Cancelar</button><button class="primary" type="submit">Registrar no exemplo</button></div>
+    </form>`);
+  $('cancel-entry').addEventListener('click', () => $('dialog').close());
+  $('entry-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const date = $('entry-date').value;
+    entries.unshift({date, asset:$('entry-asset').value, type:$('entry-type').value, amount:$('entry-amount').valueAsNumber, received:$('entry-status').value === 'received'});
+    state.period = date.slice(0,7);
+    $('income-status').value = '';
+    $('filter').value = '';
+    $('dialog').close();
+    $('status').textContent = 'Provento registrado no exemplo.';
+    setTab($('tab-income'));
+    render();
+  });
+}
+
+Object.keys(classes).forEach(kind => $('filter').add(new Option(kind, kind)));
+$('filter').addEventListener('change', renderTable);
+$('income-period').addEventListener('change', event => { state.period = event.target.value; render(); });
+$('income-status').addEventListener('change', renderTable);
+$('content').addEventListener('click', event => {
+  const asset = event.target.closest('[data-asset]');
+  if (asset) showAsset(positions().find(item => item.id === asset.dataset.asset));
+});
+const tabButtons = Array.from(document.querySelectorAll('[data-tab]'));
+tabButtons.forEach((button, index) => {
+  button.addEventListener('click', () => setTab(button));
+  button.addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabButtons.length - 1 :
+      (index + (event.key === 'ArrowRight' ? 1 : -1) + tabButtons.length) % tabButtons.length;
+    setTab(tabButtons[next]); tabButtons[next].focus();
+  });
+});
+$('import-button').addEventListener('click', showImport);
+$('new-entry').addEventListener('click', showEntry);
+new ResizeObserver(drawChart).observe($('chart'));
+render();
+</script>
+</html>

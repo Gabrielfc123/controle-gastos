@@ -1,18 +1,23 @@
 /**
  * Testes de integração da API — usa assert nativo do Node.js
- * Requer o servidor rodando: npx vercel dev
- * Uso: node tests/api.test.js [BASE_URL]
+ * Use dois usuários já confirmados em um ambiente descartável.
+ * Variáveis: TEST_BASE_URL, TEST_EMAIL, TEST_PASSWORD, TEST_OTHER_EMAIL, TEST_OTHER_PASSWORD.
  */
 'use strict';
 
 const assert = require('assert');
-const BASE_URL = process.argv[2] || process.env.TEST_BASE_URL || 'http://localhost:3000';
+const BASE_URL = process.argv[2] || process.env.TEST_BASE_URL;
+const { TEST_EMAIL, TEST_PASSWORD, TEST_OTHER_EMAIL, TEST_OTHER_PASSWORD } = process.env;
+if (!BASE_URL || !TEST_EMAIL || !TEST_PASSWORD || !TEST_OTHER_EMAIL || !TEST_OTHER_PASSWORD || TEST_EMAIL === TEST_OTHER_EMAIL) {
+  console.error('Configure o endereço de homologação e duas contas de teste distintas e confirmadas.');
+  process.exit(1);
+}
 
 // State compartilhado entre testes
 const state = {
   token:            null,
   userId:           null,
-  email:            `test_${Date.now()}@example.com`,
+  email:            TEST_EMAIL,
   expenseId:        null,
   fixedExpenseId:   null,
   incomeId:         null,
@@ -32,7 +37,7 @@ async function api(path, options = {}) {
   if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
   if (options.headers) Object.assign(headers, options.headers);
 
-  const res = await fetch(BASE_URL + '/api' + path, { ...options, headers });
+  const res = await fetch(BASE_URL + '/api' + path, { ...options, headers, signal: AbortSignal.timeout(15000) });
   const body = await res.json().catch(() => ({}));
   return { status: res.status, body };
 }
@@ -54,26 +59,6 @@ async function run(name, fn) {
 // ============================================================
 // TESTES — AUTH
 // ============================================================
-async function testRegister() {
-  const { status, body } = await api('/auth/register', {
-    method: 'POST',
-    body: JSON.stringify({ email: state.email, password: 'senha123' }),
-  });
-  assert.strictEqual(status, 201, `esperado 201, recebido ${status}: ${JSON.stringify(body)}`);
-  assert.ok(body.token, 'token ausente');
-  assert.ok(body.user?.id, 'user.id ausente');
-  state.token  = body.token;
-  state.userId = body.user.id;
-}
-
-async function testRegisterDuplicate() {
-  const { status } = await api('/auth/register', {
-    method: 'POST',
-    body: JSON.stringify({ email: state.email, password: 'senha123' }),
-  });
-  assert.strictEqual(status, 409, `duplicado deve retornar 409, recebido ${status}`);
-}
-
 async function testRegisterValidation() {
   const { status } = await api('/auth/register', {
     method: 'POST',
@@ -85,11 +70,28 @@ async function testRegisterValidation() {
 async function testLogin() {
   const { status, body } = await api('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email: state.email, password: 'senha123' }),
+    body: JSON.stringify({ email: state.email, password: TEST_PASSWORD }),
   });
   assert.strictEqual(status, 200, `esperado 200, recebido ${status}`);
   assert.ok(body.token, 'token ausente');
   state.token = body.token;
+  state.userId = body.user.id;
+}
+
+async function testIsolation() {
+  const { status, body } = await api('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email: TEST_OTHER_EMAIL, password: TEST_OTHER_PASSWORD }),
+  });
+  assert.equal(status, 200);
+  assert.notEqual(body.user.id, state.userId);
+  const headers = { Authorization: `Bearer ${body.token}` };
+  const list = await api('/expenses', { headers });
+  assert.equal(list.status, 200);
+  assert.equal(list.body.some(expense => expense.id === state.expenseId), false);
+  const target = `/expenses/${state.expenseId}`;
+  assert.equal((await api(target, { method: 'DELETE', headers })).status, 404);
+  assert.equal((await api(target, { method: 'PUT', headers, body: JSON.stringify({ amount: 98 }) })).status, 404);
 }
 
 async function testLoginWrongPassword() {
@@ -404,8 +406,6 @@ async function main() {
   console.log(`\nTestes de integração — ${BASE_URL}\n`);
 
   const suites = [
-    ['AUTH — register',                 testRegister],
-    ['AUTH — register duplicado',       testRegisterDuplicate],
     ['AUTH — register sem senha',       testRegisterValidation],
     ['AUTH — login',                    testLogin],
     ['AUTH — login senha errada',       testLoginWrongPassword],
@@ -422,6 +422,7 @@ async function main() {
 
     ['EXPENSES — GET',                  testGetExpenses],
     ['EXPENSES — POST variável',        testCreateExpense],
+    ['EXPENSES — isolamento',           testIsolation],
     ['EXPENSES — POST fixo',            testCreateFixedExpense],
     ['EXPENSES — POST sem amount',      testCreateExpenseValidation],
     ['EXPENSES — POST amount negativo', testCreateExpenseNegativeAmount],

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Novo gasto · Controle de Gastos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../frontend/design-system.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: .875rem/1.5 var(--font-ui); }
+    h1, h2, p, fieldset { margin: 0; }
+    input, select, textarea, button { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    .background { max-width: 70rem; margin-inline: auto; padding: 2rem var(--page-gutter); }
+    .background-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: var(--space-6); }
+    .background h1 { font-size: clamp(1.45rem, 4vw, 2rem); letter-spacing: -.04em; }
+    .example { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.2rem; background: var(--surface); }
+    .example p { color: var(--text2); }
+    .example ul { list-style: none; margin: 1rem 0 0; padding: 0; }
+    .example li { display: flex; justify-content: space-between; gap: .65rem; padding-block: .7rem; border-top: 1px solid var(--border); }
+    .number { font-variant-numeric: tabular-nums; }
+    dialog { --dialog-width: 35rem; }
+    dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+    .header, .footer { padding: .9rem 1.35rem; display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+    .header { border-bottom: 1px solid var(--border); }
+    .header h2 { font-size: 1.125rem; letter-spacing: -.02em; }
+    .header-actions { display: flex; gap: .35rem; align-items: center; }
+    .icon, .button { min-height: 44px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); padding: .5rem .9rem; font-weight: 600; }
+    .icon { min-width: 44px; border-color: transparent; color: var(--text2); font-size: 1.2rem; padding-inline: .35rem; }
+    .icon:hover, .button:hover { background: var(--surface2); }
+    .primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+    .primary:hover { background: var(--accent-h); border-color: var(--accent-h); }
+    form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+    .body { display: grid; gap: .85rem; padding: 1rem 1.35rem; overflow: auto; }
+    .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+    .field { display: grid; gap: .32rem; min-width: 0; }
+    .field label, legend { font-weight: 650; color: var(--text2); font-size: .8125rem; }
+    .field input, .field select, .field textarea {
+      min-height: 44px; min-width: 0; width: 100%; background: var(--surface);
+      border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: .55rem .72rem;
+    }
+    .field textarea { resize: vertical; }
+    .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline-offset: 1px; border-color: var(--accent); }
+    .choices { border: 0; padding: 0; min-inline-size: 0; }
+    .choices legend { padding: 0; margin-bottom: .32rem; }
+    .options {
+      display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .2rem;
+      padding: .2rem; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    }
+    .option { position: relative; min-width: 0; cursor: pointer; }
+    .option input { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; inset: 50% auto auto 50%; }
+    .option span {
+      display: flex; min-height: 44px; height: 100%; justify-content: center; align-items: center; gap: .38rem;
+      text-align: center; font-size: .84rem; font-weight: 550; padding: .42rem .48rem; line-height: 1.2;
+      color: var(--text2); border: 1px solid transparent; border-radius: calc(var(--radius-sm) - .15rem);
+    }
+    .option span::before { content: '✓'; visibility: hidden; font-weight: 700; }
+    .option:hover span { background: var(--surface); }
+    .option input:checked + span { background: var(--accent-soft); color: var(--link); border-color: var(--accent); font-weight: 650; }
+    .option input:checked + span::before { visibility: visible; }
+    .option input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 2px; }
+    .installment-box {
+      display: grid; grid-template-columns: minmax(8rem, .85fr) minmax(0, 1.4fr); gap: .7rem;
+      align-items: end; background: var(--surface2); border-radius: var(--radius-sm); padding: .65rem .7rem;
+    }
+    .installment-box p { color: var(--text2); font-size: .78rem; padding-block: .24rem; overflow-wrap: anywhere; }
+    .installment-box strong { display: block; font-size: .9rem; color: var(--text); }
+    details { border-block-start: 1px solid var(--border); padding-block-start: .3rem; }
+    summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 650; }
+    .extra { display: grid; gap: .7rem; padding-block: .35rem; }
+    .footer { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--border); background: var(--surface); }
+    .message { margin-right: auto; color: var(--green); font-size: .77rem; }
+    .message:empty { display: none; }
+    @media (max-width: 390px) {
+      .header, .footer, .body { padding-inline: .8rem; }
+      .row { grid-template-columns: minmax(0,1fr); }
+      .option span { padding-inline: .17rem; }
+      .installment-box { grid-template-columns: minmax(0,1fr); gap: .25rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="background">
+    <div class="background-header"><h1>Gastos do mês</h1><button id="open" class="button primary" type="button">Novo gasto</button></div>
+    <section class="example" aria-label="Exemplos de gastos">
+      <p>Prévia interativa com dados fictícios</p>
+      <ul class="number"><li><span>Supermercado</span><strong>R$ 420,00</strong></li><li><span>Internet residencial</span><strong>R$ 119,90</strong></li><li><span>Notebook · 2 de 6</span><strong>R$ 400,00</strong></li></ul>
+    </section>
+  </main>
+
+  <dialog class="app-dialog" id="expense" aria-labelledby="title">
+    <header class="header">
+      <h2 id="title">Novo gasto</h2>
+      <div class="header-actions">
+        <button type="button" class="icon" id="theme" aria-label="Ativar tema escuro">◐</button>
+        <button type="button" class="icon" id="close" aria-label="Fechar">×</button>
+      </div>
+    </header>
+    <form id="form">
+      <div class="body">
+        <div class="field"><label for="name">Descrição</label><input id="name" placeholder="Ex.: compra de notebook" required autofocus></div>
+        <div class="row">
+          <div class="field"><label for="amount">Valor total (R$)</label><input id="amount" class="number" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0,00" required></div>
+          <div class="field"><label for="category">Categoria</label><select id="category"><option>Alimentação</option><option>Casa</option><option>Compras</option><option>Moradia</option><option>Transporte</option></select></div>
+        </div>
+        <fieldset class="choices">
+          <legend>Recorrência</legend>
+          <div class="options">
+            <label class="option"><input type="radio" name="recurrence" value="once" checked><span>Avulso</span></label>
+            <label class="option"><input type="radio" name="recurrence" value="fixed"><span>Fixo mensal</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="choices">
+          <legend>Forma de pagamento</legend>
+          <div class="options">
+            <label class="option"><input type="radio" name="payment" value="other" checked><span>Outro meio</span></label>
+            <label class="option"><input type="radio" name="payment" value="credit"><span>Cartão de crédito</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="choices" id="schedule">
+          <legend>Parcelamento</legend>
+          <div class="options">
+            <label class="option"><input type="radio" name="schedule" value="single" checked><span>Em uma vez</span></label>
+            <label class="option"><input type="radio" name="schedule" value="split"><span>Parcelado</span></label>
+          </div>
+        </fieldset>
+        <div class="installment-box" id="installment-box" hidden>
+          <div class="field"><label for="count">Número de parcelas</label><input id="count" class="number" type="number" inputmode="numeric" min="2" max="360" step="1" value="2" disabled required></div>
+          <p id="estimate" class="number" aria-live="polite">Informe o valor total para calcular as parcelas.</p>
+        </div>
+        <details><summary>Mais detalhes</summary><div class="extra">
+          <div class="field"><label for="day">Dia do mês (opcional)</label><input id="day" type="number" inputmode="numeric" min="1" max="31" placeholder="1–31"></div>
+          <div class="field"><label for="note">Observação (opcional)</label><textarea id="note" rows="2"></textarea></div>
+        </div></details>
+      </div>
+      <footer class="footer"><span class="message" id="message" role="status"></span><button class="button" id="cancel" type="button">Cancelar</button><button class="button primary" type="submit">Salvar gasto</button></footer>
+    </form>
+  </dialog>
+  <script>
+    const form = document.getElementById('form');
+    const dialog = document.getElementById('expense');
+    const schedule = document.getElementById('schedule');
+    const installmentBox = document.getElementById('installment-box');
+    const count = document.getElementById('count');
+    const amount = document.getElementById('amount');
+    const estimate = document.getElementById('estimate');
+    const message = document.getElementById('message');
+    const theme = document.getElementById('theme');
+    const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function sync() {
+      const fixed = form.elements.recurrence.value === 'fixed';
+      const split = !fixed && form.elements.schedule.value === 'split';
+      schedule.hidden = schedule.disabled = fixed;
+      installmentBox.hidden = count.disabled = !split;
+      count.setCustomValidity('');
+      if (!split) return;
+      const cents = Math.round(amount.valueAsNumber * 100);
+      const parts = count.valueAsNumber;
+      if (!Number.isInteger(parts) || !count.validity.valid || !(cents > 0)) {
+        estimate.textContent = 'Informe o valor total e o número de parcelas.';
+        return;
+      }
+      if (cents < parts) {
+        estimate.textContent = 'O total deve cobrir pelo menos R$ 0,01 por parcela.';
+        count.setCustomValidity(estimate.textContent);
+        return;
+      }
+      const regular = Math.floor(cents / parts);
+      const remainder = cents % parts;
+      const summary = document.createElement('strong');
+      summary.textContent = remainder === 0 ? `${parts} × ${brl.format(regular / 100)}` : `${parts} parcelas a partir de ${brl.format(regular / 100)}`;
+      estimate.replaceChildren(summary, remainder === 0 ? `Total da compra ${brl.format(cents / 100)}` : 'Os centavos restantes ficam nas primeiras parcelas.');
+    }
+
+    form.addEventListener('input', () => { message.textContent = ''; sync(); });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      message.textContent = 'Simulação concluída. Nenhum gasto gravado.';
+    });
+    document.getElementById('open').addEventListener('click', () => dialog.showModal());
+    for (const id of ['close', 'cancel']) document.getElementById(id).addEventListener('click', () => dialog.close());
+    theme.addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      theme.setAttribute('aria-label', dark ? 'Ativar tema claro' : 'Ativar tema escuro');
+    });
+    sync();
+    dialog.showModal();
+  </script>
+</body>
+</html>
