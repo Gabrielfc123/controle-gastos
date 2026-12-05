@@ -204,7 +204,7 @@
           </div>
         </div>
         <div class="expense-overview" id="expenses-monthly-summary" role="group" aria-label="Resumo dos gastos do mês"></div>
-        <div style="padding:14px 16px 0">
+        <div class="expense-filters">
           <div class="filter-bar">
             <label for="expense-search">Buscar
               <input type="search" id="expense-search" placeholder="Buscar gasto…" data-app-input="expense-filters" />
@@ -230,8 +230,8 @@
               <button id="expense-sort-direction" class="btn-sm" type="button" data-app-click="toggle-sort">Decrescente</button>
             </div>
           </div>
+          <p class="expense-filter-status" id="expense-filter-status" role="status"></p>
         </div>
-        <p class="visually-hidden" id="expense-filter-status" role="status"></p>
         <div class="section-body" id="expenses-table-body"></div>
       </div>
     </div>

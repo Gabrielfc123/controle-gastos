@@ -221,6 +221,58 @@ test('table headers, numeric contents and totals share the same left edge', asyn
   }
 });
 
+test('expense filter count follows the filter grid on desktop and mobile', async () => {
+  const { supabase } = createDatabaseFixture();
+  const app = createServer({ built:true });
+  let browser;
+  try {
+    process.env.SUPABASE_URL = await listen(supabase);
+    process.env.SUPABASE_PUBLISHABLE_KEY = 'fixture-publishable';
+    const origin = process.env.APP_URL = await listen(app);
+    browser = await chromium.launch(browserOptions());
+    const context = await browser.newContext({ viewport:{ width:1440, height:920 } });
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const page = await context.newPage();
+    await page.goto(origin + '/?tab=expenses&year=2026&month=4');
+    await page.locator('#login-email').fill(user.email);
+    await page.locator('#login-password').fill(password);
+    await page.locator('#btn-login').click();
+    const search = page.getByRole('searchbox', { name:'Buscar' });
+    const count = page.locator('#tab-expenses').getByRole('status');
+    const filterGrid = page.locator('#tab-expenses .filter-bar');
+    const results = page.locator('#expenses-table-body');
+    await search.waitFor();
+    assert.equal((await count.boundingBox()).height, 0);
+    await search.fill('o');
+    assert.equal(await count.textContent(), '2 gastos encontrados');
+
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height:920 });
+      if (width === 390) await page.emulateMedia({ colorScheme:'dark' });
+      const [countBox, searchBox, gridBox, resultsBox] = await Promise.all(
+        [count, search, filterGrid, results].map(item => item.boundingBox()));
+      assert.ok(Math.abs(countBox.x - searchBox.x) < 1, `Contador alinhado com os filtros em ${width}px`);
+      assert.ok(countBox.y - gridBox.y - gridBox.height >= 8, 'Espaço entre filtros e contador');
+      assert.ok(resultsBox.y - countBox.y - countBox.height >= 8, 'Espaço entre contador e resultados');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+
+    await filterGrid.getByLabel('Recorrência').selectOption('fixed');
+    assert.equal(await count.textContent(), '1 gasto encontrado');
+    await search.fill('sem correspondência');
+    assert.equal(await count.textContent(), '0 gastos encontrados');
+    await results.getByRole('button', { name:'Limpar filtros' }).click();
+    assert.equal(await count.textContent(), '');
+    assert.equal((await count.boundingBox()).height, 0);
+  } finally {
+    await browser?.close();
+    app.closeAllConnections();
+    supabase.closeAllConnections();
+    app.close();
+    supabase.close();
+  }
+});
+
 test('browser startup, remembered session, annual overview and registration validation', async () => {
   const { supabase, calls } = createDatabaseFixture();
   const app = createServer({ built:true });
