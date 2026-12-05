@@ -265,6 +265,17 @@ test('mobile expense form keeps the draft and changes fixed payments in the chos
     assert.equal(await page.locator('#exp-name').inputValue(), 'Compra em teste');
     assert.equal(await page.locator('#exp-amount').inputValue(), '100.01');
     await page.locator('#exp-payment').selectOption('credit');
+    for (const width of [900, 390]) {
+      await page.setViewportSize({ width, height: 720 });
+      const aligned = await page.evaluate(() => Object.fromEntries(
+        ['exp-fixed', 'exp-category', 'exp-card', 'exp-installments'].map(id =>
+          [id, document.getElementById(id).getBoundingClientRect().left]),
+      ));
+      const sameColumn = [aligned['exp-category'], aligned['exp-installments']];
+      if (width === 900) sameColumn.push(aligned['exp-card']);
+      assert.ok(sameColumn.every(left => Math.abs(left - aligned['exp-fixed']) < 0.5),
+        `Fixo mensal deve compartilhar a grade dos campos em ${width}px`);
+    }
     await page.locator('#exp-installments').fill('');
     await page.locator('#expense-submit').click();
     assert.match(await page.locator('#expense-form-error').innerText(), /1 a 360 parcelas/);
