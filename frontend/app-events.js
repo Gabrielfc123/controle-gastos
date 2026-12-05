@@ -68,7 +68,9 @@ const appClickActions = {
   'new-income-type': () => openIncomeTypeModal(),
   'new-expense': () => openExpenseModal(),
   'expense-card-add': (value, trigger) => openExpenseCardEditor(null, trigger),
-  'expense-card-manage': () => toggleExpenseCardList(),
+  'expense-close': () => { if (!backFromExpenseCards()) closeModal('modal-expense'); },
+  'expense-card-back': () => backFromExpenseCards(),
+  'expense-card-manage': () => openExpenseCardManager(),
   'expense-card-rename': (id, trigger) => openExpenseCardEditor(id, trigger),
   'expense-card-cancel': () => closeExpenseCardEditor(),
   'expense-card-save': () => saveExpenseCardName(),
@@ -114,7 +116,12 @@ function handleAppField(event) {
   const action = source?.dataset[event.type === 'input' ? 'appInput' : 'appChange'];
   if (action === 'registration-confirmation') clearRegistrationConfirmationError(event.target);
   if (action === 'expense-filters') renderExpensesTab();
-  if (action === 'expense-payment') syncExpensePayment();
+  if (action === 'expense-payment') {
+    if (event.type === 'input') expenseField('expense-amount-hint').textContent = '';
+    expenseField('expense-form-error').textContent = '';
+    syncExpensePayment();
+  }
+  if (action === 'expense-amount-mode') changeExpenseAmountMode(source.value);
   if (action === 'select-expense-sort') setExpenseSort(source.value);
   if (action === 'annual-year') changeAnnualYear(Number(source.value));
 }
@@ -141,7 +148,10 @@ expenseDialog.addEventListener('keydown', event => {
     event.preventDefault();
     void saveExpenseCardName();
   }
-  if (event.key === 'Escape' && (event.repeat || closeExpenseCardEditor())) event.preventDefault();
+  if (event.key === 'Escape' && (event.repeat || backFromExpenseCards())) event.preventDefault();
+});
+expenseDialog.addEventListener('cancel', event => {
+  if (backFromExpenseCards()) event.preventDefault();
 });
 expenseDialog.addEventListener('close', () => {
   if (expenseDialog.open) return;

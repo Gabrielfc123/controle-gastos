@@ -5,7 +5,9 @@ Use o fluxo conforme o impacto da solicitação. Ajustes pequenos com escopo cla
 ## 1. Entender o ajuste
 
 - Leia a solicitação, a implementação atual e o protótipo ou decisão aprovada, se houver. Identifique o comportamento esperado, o que está dentro do escopo e as decisões de produto em aberto.
+- Preserve as funcionalidades e ações existentes também nos protótipos. O layout pode mudar para acomodar uma melhoria. Remover ou ocultar um recurso exige pedido explícito ou aprovação do usuário.
 - Use `superpowers:brainstorming` para funcionalidades novas ou mudanças de comportamento que precisam de desenho. Para mudanças de interface, combine `frontend-design` e `design-system-patterns`. Use `web-design-guidelines` para revisar acessibilidade e uso.
+- Reaproveite componentes e tokens do Design System. Alinhe rótulos e mantenha a mesma altura e largura para campos equivalentes na mesma linha. Em telas estreitas, empilhe os campos com a mesma largura quando necessário.
 
 ## 2. Registrar requisitos e aceite
 

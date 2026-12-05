@@ -1693,19 +1693,102 @@ async function runConfirmedDeletion({ resource, id, title, message, success, foc
 
 // Expense modal
 let expensePaymentDraft = null;
+const maxExpenseAmountCents = 999_999_999_999;
 
 function expenseField(id) {
   return document.getElementById(id);
 }
 
 function resetExpenseCardPanel() {
-  const editor = expenseField('expense-card-editor');
-  editor.hidden = true;
-  if (editor.parentElement?.classList.contains('expense-card-row')) expenseField('expense-card-list').before(editor);
-  expenseField('expense-card-add').setAttribute('aria-expanded', 'false');
+  showExpenseCardScreen('expense');
   expenseField('expense-card-save').disabled = false;
   expenseField('expense-card-name').value = '';
   expenseField('expense-card-error').textContent = '';
+  setExpenseCardStatus('');
+}
+
+function parseExpenseAmount(text) {
+  const raw = text.trim().replace(/^R\$\s*/i, '');
+  const match = /^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/.exec(raw) ?? /^(\d+)\.(\d{1,2})$/.exec(raw);
+  if (!match) return null;
+  const cents = Number(match[1].replaceAll('.', '')) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+  return Number.isSafeInteger(cents) && cents > 0 && cents <= maxExpenseAmountCents ? cents : null;
+}
+
+function expenseInstallmentCount() {
+  const parts = Number(expenseField('exp-installments').value);
+  return Number.isInteger(parts) && parts >= 1 && parts <= 360 ? parts : null;
+}
+
+function expenseAmountCents(draft) {
+  const cents = parseExpenseAmount(expenseField('exp-amount').value);
+  if (cents === null || draft.amountMode !== 'installment') return cents;
+  const parts = expenseInstallmentCount();
+  const total = parts === null ? null : cents * parts;
+  return total !== null && total <= maxExpenseAmountCents ? total : null;
+}
+
+function expenseInstallmentBreakdown(total, parts) {
+  const regular = Math.floor(total / parts);
+  const extra = total % parts;
+  const charges = `${parts - extra} × ${fmtBRL(regular / 100)}`;
+  return extra ? `${extra} × ${fmtBRL((regular + 1) / 100)} + ${charges}` : charges;
+}
+
+function changeExpenseAmountMode(mode, refresh = true) {
+  const draft = expensePaymentDraft;
+  if (!draft || mode === draft.amountMode) return;
+  const amount = expenseField('exp-amount');
+  const hint = expenseField('expense-amount-hint');
+  const total = expenseAmountCents(draft);
+  const parts = expenseInstallmentCount();
+  const format = cents => (cents / 100).toFixed(2).replace('.', ',');
+  hint.textContent = '';
+  if (mode === 'installment') {
+    draft.previousTotal = amount.value;
+    const exact = total !== null && parts !== null && total % parts === 0;
+    amount.value = exact ? format(total / parts) : '';
+    if (total !== null && parts !== null && !exact) {
+      hint.textContent = `O total de ${fmtBRL(total / 100)} tem parcelas com centavos diferentes. Digite o valor da fatura para recalcular.`;
+    }
+  } else {
+    amount.value = total !== null ? format(total) : draft.previousTotal || '';
+  }
+  draft.amountMode = mode;
+  expenseField('expense-mode-total').checked = mode === 'total';
+  expenseField('expense-mode-installment').checked = mode === 'installment';
+  if (refresh) syncExpensePayment();
+}
+
+function syncExpenseAmount(showInstallments) {
+  const draft = expensePaymentDraft;
+  const showModes = showInstallments && !draft.original;
+  if (!showModes && draft.amountMode === 'installment') changeExpenseAmountMode('total', false);
+  expenseField('expense-amount-modes').hidden = expenseField('expense-amount-modes').disabled = !showModes;
+  const installmentMode = draft.amountMode === 'installment';
+  expenseField('expense-amount-label').textContent = installmentMode ? 'Valor de uma parcela' : 'Valor total';
+  const input = expenseField('exp-amount');
+  const parts = expenseInstallmentCount();
+  const total = expenseAmountCents(draft);
+  const legacyMonthlyAmount = draft.original?.installments > 1 && !draft.original.spread_installments
+    && parts === draft.original.installments;
+  const insufficient = showInstallments && total !== null && parts !== null && total < parts
+    && (!draft.original || draft.original.spread_installments || parts !== draft.original.installments);
+  const parsed = parseExpenseAmount(input.value);
+  const invalid = parsed === null || (installmentMode && parts !== null && total === null);
+  const amountMessage = parsed !== null && invalid ? 'O total ultrapassa o limite permitido para um gasto.'
+    : 'Informe um valor a partir de R$ 0,01, com até duas casas decimais.';
+  input.setCustomValidity(insufficient ? 'O total precisa cobrir pelo menos R$ 0,01 por parcela.' : invalid ? amountMessage : '');
+  const preview = expenseField('expense-installments-preview');
+  preview.hidden = !showInstallments || legacyMonthlyAmount || total === null || parts === null || total < parts;
+  if (!preview.hidden) {
+    expenseField('expense-preview-total').textContent = fmtBRL(total / 100);
+    expenseField('expense-preview-parts').textContent = expenseInstallmentBreakdown(total, parts);
+  }
+}
+
+function setExpenseCardStatus(message) {
+  for (const id of ['expense-card-status', 'expense-card-manager-status']) expenseField(id).textContent = message;
 }
 
 function cardPaymentMethod(method) {
@@ -1746,8 +1829,7 @@ function loadExpenseCards(draft) {
 }
 
 async function fetchExpenseCards(draft) {
-  const status = expenseField('expense-card-status');
-  status.textContent = 'Carregando cartões…';
+  setExpenseCardStatus('Carregando cartões…');
   try {
     const cards = await API.listExpenseCards();
     if (draft !== expensePaymentDraft) return;
@@ -1755,43 +1837,35 @@ async function fetchExpenseCards(draft) {
     const select = expenseField('exp-card');
     renderExpenseCardOptions(select.value || draft.card);
     renderExpenseCardList();
-    status.textContent = '';
+    setExpenseCardStatus('');
   } catch (error) {
-    if (draft === expensePaymentDraft && error.name !== 'AbortError') status.textContent = error.message;
+    if (draft === expensePaymentDraft && error.name !== 'AbortError') setExpenseCardStatus(error.message);
   }
 }
 
 function syncExpensePayment() {
   const draft = expensePaymentDraft;
-  if (!draft?.enabled) return;
+  if (!draft) return;
+  if (!draft.enabled) {
+    expenseField('expense-installments-field').hidden = expenseField('exp-installments').disabled = true;
+    syncExpenseAmount(false);
+    return;
+  }
   const method = expenseField('exp-payment').value;
   const usesCard = cardPaymentMethod(method);
   const select = expenseField('exp-card');
   if (usesCard && draft.lastMethod !== method) renderExpenseCardOptions(select.value || draft.card);
   draft.lastMethod = method;
-  expenseField('expense-card-panel').hidden = select.disabled = !usesCard;
+  expenseField('expense-card-field').hidden = expenseField('expense-card-panel').hidden = select.disabled = !usesCard;
   const existingCreditWithoutCard = draft.original && draft.method === 'credit' && !draft.card && !draft.from;
   select.required = usesCard && (draft.requireCard || !(method === 'credit' && existingCreditWithoutCard));
   expenseField('expense-other-payment').hidden = expenseField('exp-payment-description').disabled = method !== 'other';
   const installments = expenseField('exp-installments');
   const showInstallments = method === 'credit' && !expenseField('exp-fixed').checked && !draft.from && !draft.month;
   expenseField('expense-installments-field').hidden = installments.disabled = !showInstallments;
-  const cents = toCents(Number(expenseField('exp-amount').value));
-  const parts = Number(installments.value);
-  const preview = expenseField('expense-installments-preview');
-  preview.textContent = '';
-  if (showInstallments && cents > 0 && Number.isInteger(parts) && parts > 1) {
-    const value = Math.floor(cents / parts);
-    if (value > 0) preview.textContent = cents % parts
-      ? `${parts} parcelas a partir de ${fmtBRL(value / 100)}`
-      : `${parts} × ${fmtBRL(value / 100)}`;
-  }
+  syncExpenseAmount(showInstallments);
   if (usesCard) void loadExpenseCards(draft);
-  else {
-    closeExpenseCardEditor(false);
-    expenseField('expense-card-list').hidden = true;
-    expenseField('expense-card-manage').setAttribute('aria-expanded', 'false');
-  }
+  else setExpenseCardStatus('');
 }
 
 function renderExpenseCardList() {
@@ -1801,60 +1875,68 @@ function renderExpenseCardList() {
     const id = esc(card.id);
     const name = esc(card.name);
     const archive = card.in_use ? 'archive' : 'remove';
-    const action = (value, label, attributes = '') => `<button type="button" class="btn-sm${['archive','remove'].includes(value) ? ' expense-card-danger' : ''}" data-app-click="expense-card-${value}" data-app-value="${id}" aria-label="${label} ${name}" ${attributes}>${label}</button>`;
+    const action = (value, label) => `<button type="button" class="btn-sm${['archive','remove'].includes(value) ? ' expense-card-danger' : ''}" data-app-click="expense-card-${value}" data-app-value="${id}" aria-label="${label} ${name}">${label}</button>`;
     return `<li class="expense-card-row"><div><strong>${name}</strong><small class="field-help">${card.archived_at ? 'Arquivado' : card.in_use ? 'Usado em gastos' : 'Sem lançamentos'}</small></div>
       <div class="expense-card-actions">${card.archived_at ? action('restore', 'Reativar')
-        : action('rename', 'Renomear', 'aria-controls="expense-card-editor" aria-expanded="false"') + action(archive, card.in_use ? 'Arquivar' : 'Remover')}</div></li>`;
+        : action('rename', 'Renomear') + action(archive, card.in_use ? 'Arquivar' : 'Remover')}</div></li>`;
   }).join('');
   if (!list.childElementCount) list.innerHTML = '<li class="field-help">Nenhum cartão cadastrado.</li>';
 }
 
-function toggleExpenseCardList() {
-  if (!expensePaymentDraft || expensePaymentDraft.savingCard) return;
-  const list = expenseField('expense-card-list');
-  list.hidden = !list.hidden;
-  expenseField('expense-card-manage').setAttribute('aria-expanded', String(!list.hidden));
-  if (list.hidden && expensePaymentDraft.editorCard) closeExpenseCardEditor(false);
-  if (!list.hidden) {
-    renderExpenseCardList();
-    void loadExpenseCards(expensePaymentDraft);
-  }
+function showExpenseCardScreen(screen, focusTarget) {
+  const draft = expensePaymentDraft;
+  if (draft) draft.cardScreen = screen;
+  expenseField('expense-form').hidden = screen !== 'expense';
+  expenseField('expense-card-view').hidden = screen === 'expense';
+  expenseField('expense-card-manager').hidden = expenseField('expense-card-manager-footer').hidden = screen !== 'manager';
+  expenseField('expense-card-editor').hidden = expenseField('expense-card-editor-footer').hidden = screen !== 'editor';
+  const title = screen === 'manager' ? 'Gerenciar cartões'
+    : screen === 'editor' ? (draft?.editorCard ? 'Renomear cartão' : 'Cadastrar cartão') : draft?.title;
+  if (title) expenseField('modal-expense-title').textContent = title;
+  expenseField('expense-close').setAttribute('aria-label', screen === 'expense' ? 'Fechar' : 'Voltar');
+  if (focusTarget?.isConnected) focusTarget.focus();
+}
+
+function openExpenseCardManager() {
+  const draft = expensePaymentDraft;
+  if (!draft || draft.savingCard) return;
+  showExpenseCardScreen('manager', expenseField('expense-card-manager-add'));
+  renderExpenseCardList();
+  void loadExpenseCards(draft);
+}
+
+function backFromExpenseCards() {
+  const draft = expensePaymentDraft;
+  if (!draft || draft.cardScreen === 'expense') return false;
+  if (draft.savingCard) return true;
+  if (draft.cardScreen === 'editor') closeExpenseCardEditor();
+  else showExpenseCardScreen('expense', expenseField('expense-card-manage'));
+  return true;
 }
 
 function closeExpenseCardEditor(moveFocus = true) {
   const draft = expensePaymentDraft;
   if (!draft?.editorTrigger || draft.savingCard) return false;
-  const editor = expenseField('expense-card-editor');
-  editor.hidden = true;
-  expenseField('expense-card-list').before(editor);
   const trigger = draft.editorTrigger;
-  trigger.setAttribute('aria-expanded', 'false');
   draft.editorTrigger = draft.editorCard = null;
-  if (moveFocus) trigger.focus();
+  showExpenseCardScreen(draft.editorOrigin, moveFocus ? trigger : null);
   return true;
 }
 
 function openExpenseCardEditor(id, trigger) {
   const draft = expensePaymentDraft;
   if (!draft || draft.savingCard) return;
-  if (draft.editorTrigger === trigger) {
-    closeExpenseCardEditor();
-    return;
-  }
-  closeExpenseCardEditor(false);
   const card = (draft.cards ?? []).find(card => card.id === id);
   if (id && !card) return;
-  const editor = expenseField('expense-card-editor');
   const name = expenseField('expense-card-name');
+  draft.editorOrigin = draft.cardScreen;
   draft.editorCard = card;
   draft.editorTrigger = trigger;
-  if (card) trigger.closest('.expense-card-row').append(editor);
-  editor.hidden = false;
-  trigger.setAttribute('aria-expanded', 'true');
   name.value = card?.name ?? '';
   expenseField('expense-card-error').textContent = '';
+  expenseField('expense-card-name-label').textContent = card ? 'Novo nome do cartão' : 'Nome do cartão';
   expenseField('expense-card-save').textContent = card ? 'Salvar nome' : 'Adicionar cartão';
-  name.focus();
+  showExpenseCardScreen('editor', name);
   if (card) name.select();
 }
 
@@ -1896,8 +1978,8 @@ async function saveExpenseCardName() {
     renderExpenseCardList();
     if (previous) {
       expenseField('expense-card-list').querySelector(`[data-app-click="expense-card-rename"][data-app-value="${saved.id}"]`)?.focus();
-    } else select.focus();
-    expenseField('expense-card-status').textContent = previous ? 'Nome atualizado.' : 'Cartão adicionado e selecionado.';
+    } else (draft.cardScreen === 'manager' ? expenseField('expense-card-manager-add') : select).focus();
+    setExpenseCardStatus(previous ? 'Nome atualizado.' : 'Cartão adicionado e selecionado.');
   } catch (error) {
     if (draft === expensePaymentDraft && error.name !== 'AbortError') {
       message.textContent = error.status === 409 ? 'Já existe um cartão com esse nome.' : error.message;
@@ -1924,7 +2006,6 @@ async function manageExpenseCard(id, action) {
   closeExpenseCardEditor(false);
   const version = sessionVersion;
   draft.savingCard = true;
-  const status = expenseField('expense-card-status');
   try {
     const updated = await API.changeExpenseCard(id, removing ? 'DELETE' : 'PUT', { action });
     if (version === sessionVersion) refreshExpenseCardViews();
@@ -1935,16 +2016,16 @@ async function manageExpenseCard(id, action) {
       : draft.cards.map(item => item.id === id ? { ...item, ...updated } : item);
     renderExpenseCardOptions(selected === id && (removing || archiving) && draft.card !== id ? '' : selected);
     renderExpenseCardList();
-    expenseField('expense-card-manage').focus();
-    status.textContent = removing || archiving ? `Cartão ${removing ? 'removido' : 'arquivado'}.`
-      + (!select.value && selected === id ? ' Escolha outro cartão para este gasto.' : '') : 'Cartão reativado.';
+    expenseField('expense-card-manager-add').focus();
+    setExpenseCardStatus(removing || archiving ? `Cartão ${removing ? 'removido' : 'arquivado'}.`
+      + (!select.value && selected === id ? ' Escolha outro cartão para este gasto.' : '') : 'Cartão reativado.');
   } catch (error) {
     if (draft === expensePaymentDraft && error.name !== 'AbortError') {
-      status.textContent = error.status === 409 ? 'O cartão está em uso. Atualize a lista para arquivá-lo.' : error.message;
+      setExpenseCardStatus(error.status === 409 ? 'O cartão está em uso. Atualize a lista para arquivá-lo.' : error.message);
       draft.cards = null;
       await loadExpenseCards(draft);
       if (draft === expensePaymentDraft && draft.cards && error.status === 409) {
-        status.textContent = 'O cartão já está em uso. Você pode arquivá-lo.';
+        setExpenseCardStatus('O cartão já está em uso. Você pode arquivá-lo.');
       }
     }
   } finally {
@@ -1975,23 +2056,22 @@ function openExpenseModal(id, scope) {
     enabled, from, month: monthly, original: projected || null,
     method: initialMethod === 'unknown' ? '' : initialMethod,
     card: projected?.card_id ?? null, description: projected?.payment_description ?? null,
+    amountMode: 'total',
+    title: from ? 'Alterar pagamento deste mês em diante'
+      : monthly ? 'Editar gasto deste mês' : scope === 'all' ? 'Editar gasto fixo original' : id ? 'Editar gasto' : 'Novo gasto',
   };
   const draft = expensePaymentDraft;
   resetExpenseCardPanel();
   expenseField('expense-submit').disabled = false;
-  document.getElementById('modal-expense-title').textContent =
-    from ? 'Alterar pagamento deste mês em diante' :
-      monthly ? 'Editar gasto deste mês' : scope === 'all' ? 'Editar gasto fixo original' : id ? 'Editar gasto' : 'Novo gasto';
-  for (const key of ['expense-main-fields', 'expense-optional-fields']) {
+  for (const key of ['expense-main-fields', 'expense-amount-fields', 'expense-optional-fields']) {
     expenseField(key).hidden = expenseField(key).disabled = from;
   }
   expenseField('expense-base-fields').hidden = expenseField('expense-base-fields').disabled = monthly || from;
   expenseField('expense-payment-fields').hidden = expenseField('expense-payment-fields').disabled = !enabled;
   document.getElementById('expense-scope-help').hidden = !monthly;
-  expenseField('expense-card-list').hidden = true;
-  expenseField('expense-card-manage').setAttribute('aria-expanded', 'false');
-  expenseField('expense-card-status').textContent = '';
-  expenseField('expense-card-save').disabled = false;
+  expenseField('expense-mode-total').checked = true;
+  expenseField('expense-mode-installment').checked = false;
+  expenseField('expense-amount-hint').textContent = '';
   expenseField('expense-payment-help').hidden = !from;
   expenseField('expense-payment-help').textContent = from
     ? `Válido a partir de ${MONTHS[viewMonth]}/${viewYear}. Os meses anteriores mantêm o pagamento registrado.` : '';
@@ -2004,7 +2084,7 @@ function openExpenseModal(id, scope) {
     const e = projected;
     if (e) {
       document.getElementById('exp-name').value         = e.name;
-      document.getElementById('exp-amount').value       = e.amount;
+      document.getElementById('exp-amount').value       = String(e.amount);
       if (!CATEGORIES.some(category => category.name === e.category)) sel.add(new Option(e.category, e.category));
       sel.value = e.category;
       document.getElementById('exp-day').value          = e.day || '';
@@ -2039,7 +2119,9 @@ function openExpenseModal(id, scope) {
 function resetExpenseValidation(form) {
   for (const invalid of form.querySelectorAll('[aria-invalid]')) {
     invalid.removeAttribute('aria-invalid');
-    invalid.removeAttribute('aria-describedby');
+    const descriptions = (invalid.getAttribute('aria-describedby') ?? '').split(' ').filter(id => id && id !== 'expense-form-error');
+    if (descriptions.length) invalid.setAttribute('aria-describedby', descriptions.join(' '));
+    else invalid.removeAttribute('aria-describedby');
   }
 }
 
@@ -2049,11 +2131,12 @@ async function submitExpense(event) {
   const draft = expensePaymentDraft;
   if (!draft || draft.savingExpense || draft.savingCard) return;
   resetExpenseValidation(form);
+  syncExpensePayment();
   const invalid = Array.from(form.elements).find(control => control.willValidate && !control.validity.valid);
   if (invalid) {
     const messages = {
       'exp-name': 'Informe a descrição do gasto.',
-      'exp-amount': 'Informe um valor a partir de R$ 0,01, com até duas casas decimais.',
+      'exp-amount': invalid.validationMessage,
       'exp-category': 'Selecione uma categoria.',
       'exp-payment': 'Selecione uma forma de pagamento.',
       'exp-card': 'Selecione ou cadastre um cartão ativo.',
@@ -2062,9 +2145,10 @@ async function submitExpense(event) {
     };
     const details = invalid.closest('details');
     if (details) details.open = true;
-    showToast(messages[invalid.id] || 'Revise o campo destacado.', 'error');
+    const message = messages[invalid.id] || 'Revise o campo destacado.';
+    expenseField('expense-form-error').textContent = message;
     invalid.setAttribute('aria-invalid', 'true');
-    invalid.setAttribute('aria-describedby', 'expense-form-error');
+    invalid.setAttribute('aria-describedby', `${invalid.getAttribute('aria-describedby') ?? ''} expense-form-error`.trim());
     invalid.focus();
     return;
   }
@@ -2096,7 +2180,7 @@ async function saveExpense(draft) {
     return;
   }
   const name         = document.getElementById('exp-name').value.trim();
-  const amount       = parseFloat(document.getElementById('exp-amount').value);
+  const amount       = expenseAmountCents(draft) / 100;
   const category     = document.getElementById('exp-category').value;
   const day          = parseInt(document.getElementById('exp-day').value) || null;
   const installmentInput = document.getElementById('exp-installments');
@@ -2182,7 +2266,7 @@ async function showExpenseSaveError(error, draft) {
   if (draft !== expensePaymentDraft) return;
   expenseField('exp-card').value = '';
   syncExpensePayment();
-  expenseField('expense-card-status').textContent = error.message;
+  setExpenseCardStatus(error.message);
   expenseField('exp-card').focus();
 }
 

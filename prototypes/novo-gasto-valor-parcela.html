@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protótipo · Novo gasto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../frontend/design-system.css">
+  <link rel="stylesheet" href="../frontend/app.css">
+  <style>
+    .prototype-page { max-width: 70rem; margin-inline: auto; padding: 2rem var(--page-gutter); }
+    .prototype-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; margin-block: .4rem 1.5rem; }
+    .prototype-header h1 { margin: 0; font-size: 1.5rem; }
+    .prototype-list { padding: 1rem 1.2rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .prototype-list h2 { font-size: 1rem; margin: 0 0 .55rem; }
+    #simulation-result { margin-block: .5rem 0; color: var(--text2); }
+    #expense-demo { --dialog-width: 36rem; }
+    #expense-demo .modal-header, #expense-demo .modal-footer { flex-shrink: 0; }
+    #expense-demo .modal-header { gap: .5rem; }
+    .prototype-actions { display: flex; align-items: center; gap: .45rem; }
+    .prototype-actions .btn-secondary { min-height: 44px; white-space: nowrap; padding-inline: .7rem; }
+    .prototype-actions .btn-close { min-height: 44px; min-width: 44px; }
+    #expense-demo .modal-body { display: grid; gap: .85rem; }
+    #expense-demo .form-group { margin: 0; min-width: 0; }
+    .identity-fields, .payment-fields, .card-tools, .card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    .payment-fields:has(#card-field[hidden]) > :first-child, #other-field { grid-column: 1 / -1; }
+    .payment-section, .card-panel { display: grid; gap: .4rem; min-width: 0; }
+    .select-control { position: relative; min-width: 0; }
+    .select-control::after { content: ''; position: absolute; inset-block-start: 50%; inset-inline-end: .95rem; inline-size: .47rem; block-size: .47rem; border-inline-end: 1.6px solid var(--text2); border-block-end: 1.6px solid var(--text2); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+    .form-group .select-control select { appearance: none; width: 100%; padding-inline: .75rem 2.35rem; }
+    .card-tools { gap: .5rem; }
+    .card-tools button, .card-actions button { min-height: 44px; padding: .4rem .5rem; font-size: .8125rem; line-height: 1.2; }
+    .quiet-action { background: transparent; border: 0; border-radius: var(--radius-sm); color: var(--link); font-weight: 600; text-align: start; }
+    .quiet-action:hover { background: var(--surface2); }
+    .card-tools .quiet-action { width: 100%; padding-inline: .15rem; }
+    .card-status { margin: 0; color: var(--text2); font-size: .76rem; }
+    .card-status[data-error] { color: var(--red); }
+    .card-status:empty, #card-error:empty { display: none; }
+    .card-view { display: flex; flex-direction: column; min-height: 0; }
+    .card-view .modal-body { min-width: 0; }
+    .card-view .modal-footer { justify-content: flex-start; }
+    .card-view .modal-footer .btn-primary { margin-inline-start: auto; }
+    .card-view-header { display: flex; justify-content: flex-start; }
+    .card-view-header button { min-height: 44px; }
+    #card-error { color: var(--red); margin: 0; font-size: .76rem; }
+    .card-list { list-style: none; padding: 0; margin: 0; }
+    .card-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10.55rem, .82fr); align-items: center; gap: .5rem; padding-block: .6rem; border-top: 1px solid var(--border); }
+    .card-row:first-child { border-top: 0; padding-top: 0; }
+    .card-row:last-child { padding-bottom: 0; }
+    .card-name, .card-meta { display: block; overflow-wrap: anywhere; }
+    .card-meta { color: var(--text2); font-size: .75rem; margin-top: .1rem; }
+    .card-actions { gap: .4rem; }
+    .card-actions .card-risk { color: var(--red); }
+    .card-actions button:only-child { grid-column: 2; }
+    #card-confirm .dialog-description { margin: 0; font-size: .9rem; }
+    .prototype-recurrence, .amount-modes { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
+    .prototype-recurrence legend, .amount-modes legend { padding: 0; margin-bottom: .28rem; font-size: .8125rem; font-weight: 650; color: var(--text2); }
+    .recurrence-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    .recurrence-options label { display: flex; align-items: center; min-height: 44px; gap: .5rem; cursor: pointer; font-size: .875rem; }
+    .recurrence-options input { accent-color: var(--accent); }
+    .amount-panel { display: grid; gap: .65rem; min-width: 0; padding-block-start: .8rem; border-block-start: 1px solid var(--border); }
+    .mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem; border-radius: var(--radius-sm); background: var(--surface2); padding: .2rem; }
+    .mode-choice { position: relative; display: block; min-width: 0; cursor: pointer; }
+    .mode-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; top: 50%; left: 50%; }
+    .mode-choice span { display: grid; place-items: center; min-height: 44px; padding: .25rem .45rem; text-align: center; line-height: 1.25; color: var(--text2); font-weight: 650; border: 1px solid transparent; border-radius: .36rem; }
+    .mode-choice:hover span { background: var(--surface2); }
+    .mode-choice input:checked + span { color: var(--link); background: var(--accent-soft); border-color: var(--accent); }
+    .mode-choice input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 1px; }
+    .amount-inputs { display: grid; gap: .6rem; }
+    .amount-panel[data-credit] .amount-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .money-input { position: relative; }
+    .money-input span { color: var(--text2); position: absolute; inset-inline-start: .75rem; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; }
+    #amount, #parts { width: 100%; }
+    #amount { padding-inline-start: 2.45rem; }
+    .amount-summary { margin: .1rem 0 0; padding-block: .35rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem .75rem; align-items: baseline; }
+    .amount-summary dt { color: var(--text2); font-size: .75rem; }
+    .amount-summary dd { margin: .1rem 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .summary-total { min-width: 0; }
+    .summary-total dd { font-size: 1.13rem; letter-spacing: -.025em; }
+    .summary-installments { min-width: 0; }
+    .summary-installments dd { overflow-wrap: anywhere; }
+    #amount-hint, #amount-error { margin: 0; font-size: .76rem; }
+    #amount-error { color: var(--red); }
+    #amount-error:empty, #amount-hint:empty { display: none; }
+    .prototype-details summary { min-height: 44px; align-content: center; }
+    .prototype-details textarea { min-height: 44px; }
+    #expense-demo [hidden] { display: none !important; }
+    @media (max-width: 410px) {
+      .identity-fields, .payment-fields { gap: .5rem; }
+      .payment-fields { grid-template-columns: minmax(0, 1fr); }
+      .card-row { grid-template-columns: minmax(0, 1fr); }
+      #expense-demo .modal-body { gap: .6rem; }
+    }
+    @media (max-width: 365px) {
+      .identity-fields, .payment-fields { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 335px) {
+      .amount-panel[data-credit] .amount-inputs { grid-template-columns: minmax(0, 1fr); }
+      .prototype-actions .btn-close { min-width: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="prototype-page">
+    <div class="prototype-header">
+      <h1>Controle de Gastos</h1>
+      <button type="button" class="btn-primary" id="open-expense">+ Novo gasto</button>
+    </div>
+    <section class="prototype-list" aria-labelledby="prototype-list-title">
+      <h2 id="prototype-list-title">Simulação de cadastro</h2>
+      <p id="simulation-result" role="status">Cadastre um gasto de exemplo para conferir o resultado.</p>
+      <p class="card-status">Histórico de exemplo · Notebook · <span id="history-card">Cartão pessoal</span></p>
+    </section>
+  </main>
+
+  <dialog class="app-dialog modal" id="expense-demo" aria-labelledby="expense-title">
+    <div class="modal-header">
+      <h3 id="expense-title">Novo gasto</h3>
+      <div class="prototype-actions">
+        <button type="button" class="btn-secondary" id="theme" aria-label="Ativar tema escuro">Escuro</button>
+        <button type="button" class="btn-close" id="close-expense" aria-label="Fechar">&times;</button>
+      </div>
+    </div>
+    <form id="expense-form" novalidate>
+      <div class="modal-body">
+        <div class="identity-fields">
+          <div class="form-group">
+            <label for="description">Descrição</label>
+            <input id="description" placeholder="Ex.: Fone sem fio" maxlength="150" autocomplete="off" aria-describedby="amount-error" autofocus required>
+          </div>
+          <div class="form-group">
+            <label for="category">Categoria</label>
+            <div class="select-control"><select id="category"><option>Compras</option><option>Alimentação</option><option>Casa</option><option>Outros</option></select></div>
+          </div>
+        </div>
+        <fieldset class="prototype-recurrence">
+          <legend>Recorrência</legend>
+          <div class="recurrence-options">
+            <label><input type="radio" name="recurrence" value="once" checked>Avulso</label>
+            <label><input type="radio" name="recurrence" value="fixed">Fixo mensal</label>
+          </div>
+        </fieldset>
+        <section class="payment-section" aria-label="Pagamento">
+          <div class="payment-fields">
+            <div class="form-group">
+              <label for="payment">Forma de pagamento</label>
+              <div class="select-control"><select id="payment"><option value="">Não informada</option><option value="pix">Pix</option><option value="credit">Cartão de crédito</option><option value="debit">Cartão de débito</option><option value="cash">Dinheiro</option><option value="boleto">Boleto</option><option value="transfer">Transferência</option><option value="other">Outro meio</option></select></div>
+            </div>
+            <div class="form-group" id="card-field" hidden>
+              <label for="card">Cartão usado</label>
+              <div class="select-control"><select id="card" aria-describedby="card-status amount-error"></select></div>
+            </div>
+            <div class="form-group" id="other-field" hidden>
+              <label for="other">Outro meio (opcional)</label>
+              <input id="other" placeholder="Ex.: Vale-presente" maxlength="80">
+            </div>
+          </div>
+          <div class="card-panel" id="card-panel" hidden>
+            <div class="card-tools">
+              <button type="button" class="quiet-action" id="add-card">+ Cadastrar cartão</button>
+              <button type="button" class="quiet-action" id="manage-cards">Gerenciar cartões</button>
+            </div>
+            <p id="card-status" class="card-status" role="status"></p>
+          </div>
+        </section>
+        <section class="amount-panel" id="amount-panel" aria-label="Valor da compra">
+          <fieldset class="amount-modes" id="amount-modes" hidden>
+            <legend>Como você quer informar o valor?</legend>
+            <div class="mode-options">
+              <label class="mode-choice"><input type="radio" name="amount-mode" value="total" checked><span>Valor total</span></label>
+              <label class="mode-choice"><input type="radio" name="amount-mode" value="installment"><span>Valor da parcela</span></label>
+            </div>
+          </fieldset>
+          <div class="amount-inputs">
+            <div class="form-group">
+              <label for="amount" id="amount-label">Valor total</label>
+              <div class="money-input"><span aria-hidden="true">R$</span><input id="amount" inputmode="decimal" type="text" placeholder="0,00" maxlength="22" autocomplete="off" aria-describedby="amount-hint amount-error" required></div>
+            </div>
+            <div class="form-group" id="parts-field" hidden>
+              <label for="parts">Número de parcelas</label>
+              <input id="parts" type="number" inputmode="numeric" min="1" max="360" step="1" value="1" aria-describedby="amount-error">
+            </div>
+          </div>
+          <p id="amount-hint" class="field-help"></p>
+          <dl id="amount-summary" class="amount-summary" role="status" hidden>
+            <div class="summary-total"><dt>Total da compra</dt><dd id="calculated-total"></dd></div>
+            <div class="summary-installments"><dt>Parcelamento</dt><dd id="calculated-parts"></dd></div>
+          </dl>
+          <p id="amount-error" role="alert"></p>
+        </section>
+        <details class="prototype-details">
+          <summary>Mais detalhes</summary>
+          <div>
+            <div class="form-group"><label for="day">Dia do mês (opcional)</label><input id="day" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="1–31" aria-describedby="amount-error"></div>
+            <div class="form-group"><label for="notes">Observação (opcional)</label><textarea id="notes" rows="2"></textarea></div>
+          </div>
+        </details>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" type="button" id="cancel-expense">Cancelar</button>
+        <button class="btn-primary" type="submit">Salvar gasto</button>
+      </div>
+    </form>
+    <div class="card-view" id="card-view" hidden>
+      <div class="modal-body" id="card-manager" hidden>
+        <div class="card-view-header"><button type="button" class="btn-secondary" id="add-managed-card">+ Cadastrar cartão</button></div>
+        <p id="managed-card-status" class="card-status" role="status"></p>
+        <ul id="card-list" class="card-list" aria-label="Cartões cadastrados"></ul>
+      </div>
+      <div class="modal-footer" id="card-manager-footer" hidden>
+        <button class="btn-secondary" type="button" id="back-to-expense">Voltar ao gasto</button>
+      </div>
+      <div class="modal-body" id="card-editor" hidden>
+        <div class="form-group">
+          <label for="card-name" id="card-name-label">Nome do cartão</label>
+          <input id="card-name" maxlength="40" placeholder="Ex.: Cartão da família" autocomplete="off" aria-describedby="card-error">
+        </div>
+        <p id="card-error" role="alert"></p>
+      </div>
+      <div class="modal-footer" id="card-editor-footer" hidden>
+        <button type="button" class="btn-secondary" id="cancel-card-editor">Cancelar</button>
+        <button type="button" class="btn-primary" id="save-card">Adicionar cartão</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="app-dialog modal modal-compact" id="card-confirm" aria-labelledby="card-confirm-title" aria-describedby="card-confirm-description">
+    <div class="modal-header"><h3 id="card-confirm-title"></h3></div>
+    <div class="modal-body"><p class="dialog-description" id="card-confirm-description"></p></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" type="button" id="cancel-card-action" autofocus>Cancelar</button>
+      <button class="btn-danger" type="button" id="confirm-card-action"></button>
+    </div>
+  </dialog>
+
+  <script>
+    const byId = id => document.getElementById(id);
+    const form = byId('expense-form');
+    const dialog = byId('expense-demo');
+    const amount = byId('amount');
+    const parts = byId('parts');
+    const payment = byId('payment');
+    const card = byId('card');
+    const cardStatus = byId('card-status');
+    const cardView = byId('card-view');
+    const cardEditor = byId('card-editor');
+    const cardName = byId('card-name');
+    const cardManager = byId('card-manager');
+    const cardList = byId('card-list');
+    const addCard = byId('add-card');
+    const manageCards = byId('manage-cards');
+    const addManagedCard = byId('add-managed-card');
+    const cardConfirm = byId('card-confirm');
+    const cards = [
+      { id: 1, name: 'Cartão pessoal', used: true },
+      { id: 2, name: 'Cartão da família', used: true },
+      { id: 3, name: 'Viagens', used: false },
+      { id: 4, name: 'Bradesc', used: false },
+    ];
+    const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const maxCents = 999_999_999_999;
+    let mode = 'total';
+    let isInstallmentCredit = false;
+    let previousTotal = '';
+    let nextCardId = 5;
+    let editingCard = null;
+    let editorTrigger = null;
+    let pendingCard = null;
+    let screen = 'expense';
+    let editorOrigin = 'expense';
+
+    const usesCard = () => ['credit', 'debit'].includes(payment.value);
+
+    function notifyCard(message = '', error = false) {
+      cardStatus.textContent = message;
+      cardStatus.toggleAttribute('data-error', error);
+      byId('managed-card-status').textContent = message;
+    }
+
+    function renderCards(selected = card.value) {
+      const active = cards.filter(item => !item.archived);
+      card.replaceChildren(new Option('Selecione um cartão', ''), ...active.map(item => new Option(item.name, item.id)));
+      card.value = active.some(item => String(item.id) === selected) ? selected : '';
+      if (!cards.length) {
+        const empty = document.createElement('li');
+        empty.className = 'card-status';
+        empty.textContent = 'Cadastre um cartão para usar neste gasto.';
+        cardList.replaceChildren(empty);
+      } else {
+        cardList.replaceChildren(...cards.map(cardRow));
+      }
+      const historical = cards.find(item => item.id === 1);
+      byId('history-card').textContent = historical.name + (historical.archived ? ' (arquivado)' : '');
+    }
+
+    function cardRow(item) {
+      const row = document.createElement('li');
+      row.className = 'card-row';
+      const info = document.createElement('div');
+      const name = document.createElement('strong');
+      name.className = 'card-name';
+      name.textContent = item.name;
+      const status = document.createElement('span');
+      status.className = 'card-meta';
+      status.textContent = item.archived ? 'Arquivado' : item.used ? 'Usado em lançamentos' : 'Sem lançamentos';
+      info.append(name, status);
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+      const choices = item.archived ? [['restore', 'Reativar']] : [['rename', 'Renomear'], ['remove', item.used ? 'Arquivar' : 'Remover']];
+      for (const [action, label] of choices) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = action === 'remove' ? 'btn-secondary card-risk' : 'btn-secondary';
+        button.dataset.action = action;
+        button.dataset.card = item.id;
+        button.textContent = label;
+        button.setAttribute('aria-label', `${label} ${item.name}`);
+        actions.append(button);
+      }
+      row.append(info, actions);
+      return row;
+    }
+
+    function clearCardError() {
+      byId('card-error').textContent = '';
+      cardName.removeAttribute('aria-invalid');
+    }
+
+    function showScreen(next, focusTarget) {
+      screen = next;
+      form.hidden = next !== 'expense';
+      cardView.hidden = next === 'expense';
+      cardManager.hidden = byId('card-manager-footer').hidden = next !== 'manager';
+      cardEditor.hidden = byId('card-editor-footer').hidden = next !== 'editor';
+      byId('expense-title').textContent = next === 'expense' ? 'Novo gasto'
+        : next === 'manager' ? 'Gerenciar cartões' : editingCard ? 'Renomear cartão' : 'Cadastrar cartão';
+      byId('close-expense').setAttribute('aria-label', next === 'expense' ? 'Fechar' : next === 'manager' ? 'Fechar gerenciador de cartões' : 'Fechar editor de cartão');
+      if (focusTarget?.isConnected) focusTarget.focus();
+    }
+
+    function closeCardEditor(restoreFocus = true) {
+      const focusTarget = restoreFocus ? editorTrigger : null;
+      editingCard = null;
+      editorTrigger = null;
+      clearCardError();
+      showScreen(editorOrigin, focusTarget);
+    }
+
+    function showCardEditor(item, trigger) {
+      editorOrigin = screen;
+      editingCard = item;
+      editorTrigger = trigger;
+      byId('card-name-label').textContent = item ? 'Novo nome do cartão' : 'Nome do cartão';
+      byId('save-card').textContent = item ? 'Salvar nome' : 'Adicionar cartão';
+      cardName.value = item?.name ?? '';
+      clearCardError();
+      notifyCard();
+      showScreen('editor', cardName);
+      if (item) cardName.select();
+    }
+
+    function saveCard() {
+      const name = cardName.value.trim();
+      const duplicate = cards.some(item => item !== editingCard && item.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
+      if (!name || name.length > 40 || duplicate) {
+        byId('card-error').textContent = duplicate ? 'Já existe um cartão com esse nome.' : 'Informe um nome de até 40 caracteres.';
+        cardName.setAttribute('aria-invalid', 'true');
+        return cardName.focus();
+      }
+      if (editingCard) {
+        const id = editingCard.id;
+        editingCard.name = name;
+        closeCardEditor(false);
+        renderCards();
+        notifyCard(`Nome atualizado para ${name}.`);
+        cardList.querySelector(`[data-action="rename"][data-card="${id}"]`)?.focus();
+        return;
+      }
+      const id = nextCardId++;
+      cards.push({ id, name, used: false });
+      closeCardEditor(false);
+      renderCards(String(id));
+      clearFeedback();
+      notifyCard('Cartão adicionado e selecionado.');
+      (screen === 'expense' ? card : addManagedCard).focus();
+    }
+
+    function parseCents(text) {
+      const raw = text.trim().replace(/^R\$\s*/i, '');
+      const br = /^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/.exec(raw);
+      const simple = /^(\d+)\.(\d{1,2})$/.exec(raw);
+      const match = br ?? simple;
+      if (!match) return null;
+      const cents = Number(match[1].replaceAll('.', '')) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+      return Number.isSafeInteger(cents) && cents > 0 && cents <= maxCents ? cents : null;
+    }
+
+    function readParts() {
+      const count = Number(parts.value);
+      return Number.isInteger(count) && count >= 1 && count <= 360 ? count : null;
+    }
+
+    const money = cents => currency.format(cents / 100);
+    const editMoney = cents => decimal.format(cents / 100);
+
+    function readTotal() {
+      const cents = parseCents(amount.value);
+      if (cents === null) return null;
+      if (!isInstallmentCredit || mode === 'total') return cents;
+      const count = readParts();
+      return count !== null && cents * count <= maxCents ? cents * count : null;
+    }
+
+    function paymentBreakdown(cents, count) {
+      const base = Math.floor(cents / count);
+      const remainder = cents % count;
+      if (!remainder) return `${count} × ${money(base)}`;
+      return `${remainder} × ${money(base + 1)} + ${count - remainder} × ${money(base)}`;
+    }
+
+    function render() {
+      const count = isInstallmentCredit ? readParts() : 1;
+      const total = readTotal();
+      byId('amount-modes').hidden = byId('parts-field').hidden = !isInstallmentCredit;
+      parts.disabled = !isInstallmentCredit;
+      byId('amount-panel').toggleAttribute('data-credit', isInstallmentCredit);
+      byId('card-field').hidden = card.disabled = !usesCard();
+      card.required = usesCard();
+      byId('card-panel').hidden = !usesCard();
+      byId('other-field').hidden = payment.value !== 'other';
+      byId('other').disabled = payment.value !== 'other';
+      byId('amount-label').textContent = mode === 'installment' ? 'Valor de uma parcela' : 'Valor total';
+      byId('amount-summary').hidden = !isInstallmentCredit || count === null || total === null || total < count;
+      if (!byId('amount-summary').hidden) {
+        byId('calculated-total').textContent = money(total);
+        byId('calculated-parts').textContent = paymentBreakdown(total, count);
+      }
+    }
+
+    function clearFeedback() {
+      byId('amount-error').textContent = '';
+      for (const input of [amount, parts, byId('description'), byId('day'), card]) input.removeAttribute('aria-invalid');
+    }
+
+    function setMode(next) {
+      if (next === mode) return;
+      const total = readTotal();
+      const count = readParts();
+      const hint = byId('amount-hint');
+      if (next === 'installment') {
+        previousTotal = total !== null ? editMoney(total) : '';
+        const exact = total !== null && count !== null && total % count === 0;
+        amount.value = exact ? editMoney(total / count) : '';
+        hint.textContent = total !== null && count !== null && !exact
+          ? `O total de ${money(total)} tem parcelas com centavos diferentes. Digite o valor que aparece na fatura para recalcular.` : '';
+      } else {
+        amount.value = total !== null ? editMoney(total) : previousTotal;
+        hint.textContent = '';
+      }
+      mode = next;
+      form.elements['amount-mode'].value = mode;
+      clearFeedback();
+      render();
+    }
+
+    function syncPayment() {
+      const next = payment.value === 'credit' && form.elements.recurrence.value === 'once';
+      if (!next && isInstallmentCredit) setMode('total');
+      isInstallmentCredit = next;
+      if (!usesCard()) notifyCard();
+      clearFeedback();
+      render();
+    }
+
+    function openExpense(example = false) {
+      form.reset();
+      mode = example ? 'installment' : 'total';
+      previousTotal = '';
+      form.elements['amount-mode'].value = mode;
+      byId('description').value = example ? 'Fone sem fio' : '';
+      payment.value = example ? 'credit' : '';
+      parts.value = example ? '4' : '1';
+      amount.value = example ? '249,90' : '';
+      showScreen('expense');
+      renderCards(example ? '1' : '');
+      notifyCard();
+      dialog.querySelector('details').open = false;
+      byId('amount-hint').textContent = '';
+      syncPayment();
+      dialog.showModal();
+    }
+
+    function showError(input, message) {
+      byId('amount-error').textContent = message;
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    }
+
+    form.addEventListener('change', event => {
+      if (event.target.name === 'amount-mode') setMode(event.target.value);
+      if (event.target === payment || event.target.name === 'recurrence') syncPayment();
+      if (event.target === card) {
+        clearFeedback();
+        notifyCard();
+      }
+    });
+    for (const input of [amount, parts]) input.addEventListener('input', () => {
+      clearFeedback();
+      byId('amount-hint').textContent = '';
+      render();
+    });
+    amount.addEventListener('blur', () => {
+      const cents = parseCents(amount.value);
+      if (cents !== null) amount.value = editMoney(cents);
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const description = byId('description');
+      clearFeedback();
+      if (!description.value.trim()) return showError(description, 'Preencha a descrição do gasto.');
+      const selectedCard = usesCard() && cards.find(item => !item.archived && String(item.id) === card.value);
+      if (usesCard() && !selectedCard) {
+        notifyCard('Selecione um cartão ativo para salvar este gasto.', true);
+        card.setAttribute('aria-invalid', 'true');
+        return card.focus();
+      }
+      const count = isInstallmentCredit ? readParts() : 1;
+      if (count === null) return showError(parts, 'Informe um número inteiro de 1 a 360 parcelas.');
+      const total = readTotal();
+      if (total === null) return showError(amount, 'Informe um valor válido com até duas casas decimais.');
+      if (total < count) return showError(amount, 'O total precisa cobrir pelo menos R$ 0,01 por parcela.');
+      const day = byId('day');
+      if (day.value && !day.checkValidity()) return showError(day, 'Informe um dia inteiro de 1 a 31.');
+      const breakdown = count > 1 ? ` · ${paymentBreakdown(total, count)}` : '';
+      if (selectedCard) selectedCard.used = true;
+      const cardLabel = selectedCard ? ` · ${selectedCard.name}` : '';
+      byId('simulation-result').textContent = `${description.value.trim()} · ${money(total)}${breakdown}${cardLabel} · Gasto simulado`;
+      dialog.close();
+      byId('open-expense').focus();
+    });
+    function backFromCards() {
+      if (screen === 'editor') closeCardEditor();
+      else showScreen('expense', manageCards);
+    }
+
+    byId('cancel-expense').addEventListener('click', () => dialog.close());
+    byId('close-expense').addEventListener('click', () => screen === 'expense' ? dialog.close() : backFromCards());
+    byId('open-expense').addEventListener('click', () => openExpense());
+    addCard.addEventListener('click', () => showCardEditor(null, addCard));
+    addManagedCard.addEventListener('click', () => showCardEditor(null, addManagedCard));
+    manageCards.addEventListener('click', () => showScreen('manager', addManagedCard));
+    byId('back-to-expense').addEventListener('click', () => showScreen('expense', manageCards));
+    byId('cancel-card-editor').addEventListener('click', () => closeCardEditor());
+    byId('save-card').addEventListener('click', saveCard);
+    cardName.addEventListener('input', clearCardError);
+    cardName.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      saveCard();
+    });
+    dialog.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.isComposing || screen === 'expense') return;
+      event.preventDefault();
+      if (!event.repeat) backFromCards();
+    });
+    dialog.addEventListener('cancel', event => {
+      if (screen === 'expense') return;
+      event.preventDefault();
+      backFromCards();
+    });
+    cardList.addEventListener('click', event => {
+      const trigger = event.target.closest('button[data-action]');
+      if (!trigger) return;
+      const item = cards.find(entry => String(entry.id) === trigger.dataset.card);
+      if (trigger.dataset.action === 'rename') return showCardEditor(item, trigger);
+      if (trigger.dataset.action === 'restore') {
+        item.archived = false;
+        renderCards();
+        notifyCard(`${item.name} está disponível novamente.`);
+        return addManagedCard.focus();
+      }
+      pendingCard = { item, trigger };
+      const action = item.used ? 'Arquivar' : 'Remover';
+      byId('card-confirm-title').textContent = `${action} ${item.name}?`;
+      byId('card-confirm-description').textContent = item.used
+        ? 'O cartão sai da lista de novos gastos e continua visível no histórico.'
+        : 'Este cartão não está vinculado a nenhum gasto e sairá da sua lista.';
+      byId('confirm-card-action').textContent = `${action} cartão`;
+      cardConfirm.showModal();
+    });
+    byId('cancel-card-action').addEventListener('click', () => cardConfirm.close());
+    cardConfirm.addEventListener('close', () => {
+      pendingCard?.trigger.focus();
+      pendingCard = null;
+    });
+    byId('confirm-card-action').addEventListener('click', () => {
+      const { item } = pendingCard;
+      const wasSelected = card.value === String(item.id);
+      if (item.used) item.archived = true;
+      else cards.splice(cards.indexOf(item), 1);
+      pendingCard = null;
+      cardConfirm.close();
+      renderCards();
+      const action = item.used ? 'arquivado' : 'removido';
+      notifyCard(`${item.name} ${action}.${wasSelected ? ' Escolha outro cartão para este gasto.' : ''}`);
+      addManagedCard.focus();
+    });
+    byId('theme').addEventListener('click', event => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      event.target.textContent = next === 'dark' ? 'Claro' : 'Escuro';
+      event.target.setAttribute('aria-label', next === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro');
+    });
+    openExpense(true);
+  </script>
+</body>
+</html>
