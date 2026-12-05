@@ -135,10 +135,10 @@ async function assertTableNumberColumns(table, labels) {
       const header = [...element.tHead.rows[0].cells].find(cell =>
         (cell.querySelector('.sort-heading-label')?.textContent || cell.textContent).trim().replace(/\s+[↑↓↕]$/, '') === label);
       if (!header || !header.getClientRects().length) return null;
-      const textRight = node => {
+      const textLeft = node => {
         const range = document.createRange();
         range.selectNodeContents(node);
-        return range.getBoundingClientRect().right;
+        return range.getBoundingClientRect().left;
       };
       const headerText = header.querySelector('.sort-heading-label') || header;
       const cells = [...element.tBodies[0].rows].map(row => row.cells[header.cellIndex]);
@@ -147,14 +147,14 @@ async function assertTableNumberColumns(table, labels) {
           cell.colSpan === 1 && [...cell.parentElement.cells].slice(0, cell.cellIndex).reduce((sum, item) => sum + item.colSpan, 0) === header.cellIndex);
         if (footer) cells.push(footer);
       }
-      return cells.map(cell => textRight(cell.querySelector('.dashboard-expense-value, strong') || cell) - textRight(headerText));
+      return cells.map(cell => textLeft(cell.querySelector('.dashboard-expense-value, strong') || cell) - textLeft(headerText));
     }, label);
     assert.ok(offsets?.length, `Coluna numérica visível: ${label}`);
     assert.ok(offsets.every(offset => Math.abs(offset) < 1), `Alinhamento de ${label}: ${offsets.join(', ')} px`);
   }
 }
 
-test('table headers, numeric contents and totals share the same right edge', async () => {
+test('table headers, numeric contents and totals share the same left edge', async () => {
   const { supabase } = createDatabaseFixture();
   const app = createServer({ built:true });
   let browser;

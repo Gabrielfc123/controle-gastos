@@ -247,7 +247,7 @@ main { flex: 1; padding: var(--page-gutter); max-width: calc(var(--page-width) +
 
 table { width: 100%; border-collapse: collapse; }
 thead th {
-  text-align: start; padding: 10px 16px; font-size: 11px;
+  padding: 10px 16px; font-size: 11px;
   font-weight: 600; color: var(--text2); border-bottom: 1px solid var(--border);
   background: var(--surface2);
 }
@@ -606,7 +606,6 @@ td .name { color: var(--text); font-weight: 500; }
 .annual-month-table th, .annual-month-table td {
   padding: .7rem clamp(.45rem, 1.35vw, 1.2rem); white-space: nowrap;
 }
-.annual-month-table th[scope="row"] { text-align: start; }
 .annual-month-table thead th { color: var(--text2); background: var(--surface2); font-size: .79rem; font-weight: 650; text-transform: none; letter-spacing: normal; }
 .annual-month-table tbody tr, .annual-month-table tfoot tr { border-top: 1px solid var(--border); }
 .annual-month-table tbody th, .annual-month-table tbody td, .annual-month-table tfoot th, .annual-month-table tfoot td { font-size: .875rem; }
@@ -688,7 +687,6 @@ html.session-check #app, html.session-check .app-dialog, html.session-check .app
 }
 .expense-name { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
 .sort-heading { display: inline-flex; align-items: baseline; gap: .25rem; text-align: inherit; text-transform: inherit; letter-spacing: inherit; color: var(--text2); }
-.table-number .sort-heading [aria-hidden="true"] { order: -1; }
 .expense-sort-mobile, .expense-cards { display: none; }
 .category-actions { display: flex; flex-wrap: wrap; justify-content: end; flex-shrink: 0; }
 .settings-item .left { min-width: 0; overflow-wrap: anywhere; }

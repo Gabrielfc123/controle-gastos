@@ -141,7 +141,7 @@
 }
 #investments-root .inv-tabs button:hover { color: var(--inv-text); }
 #investments-root .inv-tabs [aria-selected="true"] { background: var(--accent-soft); color: var(--inv-accent); }
-.inv-rows { width: 100%; border-collapse: collapse; text-align: left; font-size: .96rem; }
+.inv-rows { width: 100%; border-collapse: collapse; font-size: .96rem; }
 .inv-rows th { color: var(--inv-muted); font-weight: 500; font-size: .83rem; }
 .inv-rows :is(th, td) { padding: 10px 8px; border-top: 1px solid var(--inv-border); }
 .inv-rows td strong { display: block; }
