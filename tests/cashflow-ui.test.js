@@ -17,7 +17,7 @@ function cashflowContext() {
       querySelector: () => ({ value: 'month', querySelectorAll: () => [] }),
       getElementById(id) {
         if (!nodes.has(id)) nodes.set(id, {
-          style: {}, value: '', options: [], addEventListener() {}, replaceChildren() {}, setAttribute() {}, before() {}, open: true,
+          style: {}, value: '', options: [], addEventListener() {}, replaceChildren() {}, setAttribute() {}, setCustomValidity() {}, before() {}, open: true,
         });
         return nodes.get(id);
       },
@@ -78,6 +78,17 @@ test('fixed expense payments preserve prior months and apply punctual overrides 
     }).join('|');
   })()`);
   assert.equal(payments, 'credit/original/true/100|debit/new/false/100|pix//false/90|debit/new/false/100|debit/new/false/100|other//false/100');
+});
+
+test('parcel entry saves the exact total and accepts Brazilian currency input', () => {
+  const values = run(`(() => {
+    const draft = { amountMode:'installment' };
+    document.getElementById('exp-amount').value = 'R$ 249,90';
+    document.getElementById('exp-installments').value = '4';
+    return [expenseAmountCents(draft), parseExpenseAmount('1.234,56'), parseExpenseAmount('100.01'),
+      parseExpenseAmount('19,999'), expenseInstallmentBreakdown(10001, 3)].join('|');
+  })()`);
+  assert.equal(values.replaceAll('\u00a0', ' '), '99960|123456|10001||2 × R$ 33,34 + 1 × R$ 33,33');
 });
 
 test('temporarily selecting credit cannot add hidden installments to an older expense', async () => {

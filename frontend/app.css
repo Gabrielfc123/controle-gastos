@@ -411,34 +411,65 @@ td.mono { text-align: right; }
 .form-group [aria-invalid="true"] { border-color: var(--red); }
 .form-group textarea { resize: vertical; min-height: 60px; }
 .form-group select option { background: var(--surface); }
+.form-group .select-control select { padding-inline: .75rem 2.35rem; }
 .form-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: var(--text2); }
 .form-check input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
 .expense-edit-fields { display: grid; gap: var(--space-3); border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .expense-edit-fields legend { color: var(--text2); font-size: .8125rem; font-weight: 600; margin-bottom: var(--space-2); }
 .expense-recurrence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-.expense-recurrence label, .fixed-payment-option { display: flex; align-items: start; gap: var(--space-2); padding: var(--space-3);
+.expense-recurrence label { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; cursor: pointer; font-size: .875rem; }
+.expense-recurrence input { accent-color: var(--accent); }
+.fixed-payment-option { display: flex; align-items: start; gap: var(--space-2); padding: var(--space-3);
   border: 1px solid var(--border2); border-radius: var(--radius-sm); cursor: pointer; }
-.expense-recurrence label:has(input:checked), .fixed-payment-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.expense-recurrence input, .fixed-payment-option input { accent-color: var(--accent); flex: 0 0 auto; margin-top: .2rem; }
-.expense-recurrence small, .fixed-payment-option small { display: block; color: var(--text2); }
-.expense-card-panel, .expense-card-editor { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3);
-  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); }
-.expense-card-editor { background: var(--surface); }
-.expense-card-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
-.expense-card-toolbar button, .expense-card-actions button { min-height: 44px; }
-.expense-card-panel :is([role="status"], [role="alert"]):empty { display: none; }
+.fixed-payment-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.fixed-payment-option input { accent-color: var(--accent); flex: 0 0 auto; margin-top: .2rem; }
+.fixed-payment-option small { display: block; color: var(--text2); }
+#modal-expense { --dialog-width: 36rem; }
+#modal-expense .modal-body { gap: .85rem; }
+#expense-payment-fields { gap: .4rem; }
+.expense-field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.expense-payment-fields:has(#expense-card-field[hidden]) > :first-child, #expense-other-payment,
+.expense-amount-inputs:has(#expense-installments-field[hidden]) > :first-child { grid-column: 1 / -1; }
+.expense-card-panel { display: grid; gap: .3rem; min-inline-size: 0; }
+.expense-card-link { min-height: 44px; background: transparent; border: 0; border-radius: var(--radius-sm); color: var(--link); text-align: start; font-weight: 600; }
+.expense-card-link:hover { background: var(--surface2); }
+.expense-card-view { display: flex; flex-direction: column; min-height: 0; }
+.expense-card-view .modal-footer { justify-content: flex-start; }
+.expense-card-view .modal-footer .btn-primary { margin-inline-start: auto; }
+#expense-card-manager-add, .expense-card-actions button { min-height: 44px; }
+#modal-expense :is(.field-help, [role="alert"]):empty { display: none; }
 #expense-card-error { color: var(--red); }
+.expense-edit-fields#expense-amount-fields { padding-block-start: .8rem; border-block-start: 1px solid var(--border); }
+.expense-value-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem; border-radius: var(--radius-sm); background: var(--surface2); padding: .2rem; }
+.expense-value-modes label { position: relative; display: block; min-width: 0; cursor: pointer; }
+.expense-value-modes input { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; inset: 50% auto auto 50%; pointer-events: none; }
+.expense-value-modes span { display: grid; place-items: center; min-height: 44px; padding: .25rem .45rem; border: 1px solid transparent; border-radius: .36rem; color: var(--text2); text-align: center; font-size: .875rem; font-weight: 650; }
+.expense-value-modes input:checked + span { color: var(--link); background: var(--accent-soft); border-color: var(--accent); }
+.expense-value-modes input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 1px; }
+.expense-money-input { position: relative; min-inline-size: 0; }
+.expense-money-input span { color: var(--text2); position: absolute; inset-inline-start: .75rem; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; }
+.expense-money-input #exp-amount { inline-size: 100%; padding-inline-start: 2.45rem; }
+.expense-installments-summary { margin-block: .1rem 0; align-items: baseline; }
+.expense-installments-summary dt { color: var(--text2); font-size: .75rem; }
+.expense-installments-summary dd { margin-block-start: .1rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#expense-preview-total { font-size: 1.1rem; }
 .expense-card-list { list-style: none; padding: 0; margin: 0; }
 .expense-card-row { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: var(--space-2); align-items: center; padding-block: var(--space-2); }
 .expense-card-row + .expense-card-row { border-top: 1px solid var(--border); }
 .expense-card-row strong { display: block; overflow-wrap: anywhere; }
-.expense-card-row > .expense-card-editor { grid-column: 1 / -1; }
 .expense-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
 .expense-card-actions button:only-child { grid-column: 2; }
 .expense-card-actions .expense-card-danger { color: var(--red); }
 .expense-payment-badge { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 420px) {
-  .expense-card-row { grid-template-columns: minmax(0, 1fr); }
+  .expense-card-row, .expense-payment-fields { grid-template-columns: minmax(0, 1fr); }
+  #modal-expense .modal-body { gap: .6rem; }
+}
+@media (max-width: 365px) {
+  .expense-identity-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 335px) {
+  .expense-amount-inputs { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse) {
   #expense-card-name { font-size: 1rem; }

@@ -23,7 +23,7 @@ function json(res, status, value) {
 
 function createDatabaseFixture() {
   const calls = { login:0, renew:0, signup:0 };
-  const paymentFixture = { changes: [], overrides: [], cards: [] };
+  const paymentFixture = { changes: [], overrides: [], cards: [], expenses: [] };
   const auth = (res, renewing) => json(res, 200, {
     user, expires_in:3600, token_type:'bearer', access_token:'browser.test.token',
     refresh_token:renewing ? 'next-browser-refresh' : 'browser-refresh',
@@ -53,11 +53,19 @@ function createDatabaseFixture() {
     if (url.pathname === '/rest/v1/income_types') {
       return json(res, 200, [{ id:'salary', label:'Salário / Fixo', behavior:'recurring' }]);
     }
+    if (url.pathname === '/rest/v1/categories') {
+      return json(res, 200, [{ id:'shopping', name:'Compras', color:'#4b43ce' }, { id:'housing', name:'Moradia', color:'#267866' }]);
+    }
     if (url.pathname === '/rest/v1/rpc/cashflow_incomes_for_year') {
       const year = Number(url.searchParams.get('target_year'));
       return json(res, 200, [{ id:'salary-payment', name:'Salário', type_id:'salary', year, month:0, amount:year === 2026 ? 1000 : 900 }]);
     }
     if (url.pathname === '/rest/v1/expenses') {
+      if (req.method === 'POST') {
+        const expense = await readBody(req);
+        paymentFixture.expenses.push(expense);
+        return json(res, 201, { ...expense, id: 'dddddddd-dddd-4ddd-addd-dddddddddddd' });
+      }
       const year = Number(url.searchParams.get('or')?.match(/year\.eq\.(\d{4})/)?.[1]);
       if (url.searchParams.has('id')) return json(res, 200, { id:rent, user_id:user.id });
       return json(res, 200, [
@@ -232,23 +240,52 @@ test('mobile expense form keeps the draft and changes fixed payments in the chos
     await page.getByRole('button', { name:'Gastos', exact:true }).click();
     await page.locator('#add-expense').click();
     await page.locator('#exp-name').fill('Compra em teste');
+    await page.locator('#exp-category').selectOption('Compras');
     await page.locator('#exp-amount').fill('100.01');
     await page.locator('#exp-payment').selectOption('debit');
+    const selectors = await page.locator('#modal-expense .select-control select:visible').evaluateAll(fields => fields.map(field => ({
+      width: field.getBoundingClientRect().width,
+      height: field.getBoundingClientRect().height,
+      arrowInset: parseFloat(getComputedStyle(field.parentElement, '::after').insetInlineEnd),
+    })));
+    assert.equal(selectors.length, 3);
+    assert.ok(selectors.every(field => field.height === selectors[0].height && field.arrowInset >= 14));
+    assert.ok(Math.abs(selectors[1].width - selectors[2].width) < 1);
     await page.locator('#expense-card-list li').first().waitFor({ state:'attached' });
     await page.locator('#expense-card-manage').click();
     assert.equal(await page.locator('#expense-card-list li').count(), 20);
+    assert.ok(await page.locator('#expense-form').isHidden());
     assert.ok(await page.locator('#exp-installments').isHidden());
-    await page.locator('#expense-card-add').click();
-    assert.equal(await page.locator('#expense-card-editor').evaluate(node => node.nextElementSibling.id), 'expense-card-list');
+    await page.locator('#expense-card-manager-add').click();
+    assert.ok(await page.locator('#expense-card-manager').isHidden());
     await page.locator('#expense-card-name').fill('Cartão de teste');
     await page.keyboard.press('Enter');
     await page.waitForFunction(id => document.getElementById('exp-card').value === id, newCard);
+    await page.getByRole('button', { name:'Voltar ao gasto' }).click();
     assert.equal(await page.locator('#exp-name').inputValue(), 'Compra em teste');
     assert.equal(await page.locator('#exp-amount').inputValue(), '100.01');
     await page.locator('#exp-payment').selectOption('credit');
+    await page.locator('#exp-installments').fill('');
+    await page.locator('#expense-submit').click();
+    assert.match(await page.locator('#expense-form-error').innerText(), /1 a 360 parcelas/);
+    assert.equal(paymentFixture.expenses.length, 0);
     await page.locator('#exp-installments').fill('3');
-    assert.match(await page.locator('#expense-installments-preview').innerText(), /3 parcelas a partir de/);
-    await page.locator('#modal-expense .modal-footer').getByRole('button', { name:'Cancelar' }).click();
+    assert.match((await page.locator('#expense-preview-parts').innerText()).replaceAll('\u00a0', ' '), /2 × R\$ 33,34 \+ 1 × R\$ 33,33/);
+    await page.getByText('Valor da parcela', { exact: true }).click();
+    assert.equal(await page.locator('#exp-amount').inputValue(), '');
+    await page.locator('#exp-amount').fill('249,90');
+    await page.locator('#exp-installments').fill('4');
+    assert.match(await page.locator('#expense-preview-total').innerText(), /999,60/);
+    await page.locator('#expense-card-manage').click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#exp-amount').inputValue(), '249,90');
+    await page.locator('#expense-submit').click();
+    await page.locator('#modal-expense').waitFor({ state:'hidden', timeout:5000 }).catch(async error => {
+      throw new Error(await page.locator('#expense-form-error').innerText(), { cause:error });
+    });
+    assert.equal(paymentFixture.expenses[0].amount, 999.60);
+    assert.equal(paymentFixture.expenses[0].installments, 4);
+    assert.equal(paymentFixture.expenses[0].card_id, newCard);
 
     const edit = page.locator(`[data-app-click="edit-expense"][data-app-value="${rent}"]:visible`);
     const details = page.locator(`[data-app-click="expense-details"][data-app-value="${rent}"]:visible`);
@@ -302,7 +339,8 @@ test('mobile expense form keeps the draft and changes fixed payments in the chos
     await page.locator('#exp-card').selectOption(newCard);
     paymentFixture.cards.find(card => card.id === newCard).archived_at = '2026-05-15T12:00:00Z';
     await submit.click();
-    await page.getByText('O cartão ficou indisponível. Escolha outro cartão.').waitFor();
+    await page.locator('#expense-card-status').waitFor();
+    assert.match(await page.locator('#expense-card-status').innerText(), /O cartão ficou indisponível/);
     assert.equal(await page.locator('#exp-card').inputValue(), '');
     assert.equal(await page.locator('#exp-payment').inputValue(), 'debit');
     assert.ok(await expenseDialog.isVisible());

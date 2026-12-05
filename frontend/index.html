@@ -331,100 +331,126 @@
 
 <dialog class="modal app-dialog" id="modal-expense" aria-labelledby="modal-expense-title">
   <div class="modal-header">
-    <h3 id="modal-expense-title">Adicionar gasto</h3>
-    <button type="button" aria-label="Fechar" class="btn-close" data-app-click="close-modal" data-app-value="modal-expense">&times;</button>
+    <h3 id="modal-expense-title">Novo gasto</h3>
+    <button type="button" aria-label="Fechar" class="btn-close" id="expense-close" data-app-click="expense-close">&times;</button>
   </div>
-  <form novalidate data-app-submit="expense">
-  <div class="modal-body">
-    <fieldset class="expense-edit-fields" id="expense-main-fields">
-    <div class="form-group">
-      <label for="exp-name">Descrição</label>
-      <input type="text" id="exp-name" placeholder="Ex.: Aluguel" autofocus required />
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label for="exp-amount">Valor total (R$)</label>
-      <input type="number" id="exp-amount" inputmode="decimal" placeholder="0,00" step="0.01" min="0.01" data-app-input="expense-payment" required />
-      </div>
-      <div class="form-group">
-        <label for="exp-category">Categoria</label>
-        <select id="exp-category" required></select>
-      </div>
-    </div>
-    </fieldset>
-    <fieldset class="expense-edit-fields" id="expense-base-fields">
-      <legend>Recorrência</legend>
-      <div class="expense-recurrence">
-        <label><input type="radio" name="expense-recurrence" id="exp-once" data-app-change="expense-payment" checked /> <span><strong>Avulso</strong><small>Compra pontual</small></span></label>
-        <label><input type="radio" name="expense-recurrence" id="exp-fixed" data-app-change="expense-payment" /> <span><strong>Fixo mensal</strong><small>Repete todo mês</small></span></label>
-      </div>
-    </fieldset>
-    <fieldset class="expense-edit-fields" id="expense-payment-fields">
-      <div class="form-group">
-        <label for="exp-payment">Forma de pagamento</label>
-        <select id="exp-payment" data-app-change="expense-payment">
-          <option value="">Não informada</option><option value="pix">Pix</option><option value="credit">Cartão de crédito</option>
-          <option value="debit">Cartão de débito</option><option value="cash">Dinheiro</option><option value="boleto">Boleto</option>
-          <option value="transfer">Transferência</option><option value="other">Outro meio</option>
-        </select>
-      </div>
-      <div class="form-group" id="expense-other-payment" hidden>
-        <label for="exp-payment-description">Qual foi a forma de pagamento? (opcional)</label>
-        <input id="exp-payment-description" maxlength="80" placeholder="Ex.: vale-presente" autocomplete="off" />
-      </div>
-      <div class="expense-card-panel" id="expense-card-panel" hidden>
-        <div class="form-group">
-          <label for="exp-card">Cartão usado</label>
-          <select id="exp-card" data-app-change="expense-payment"></select>
-        </div>
-        <p id="expense-card-status" class="field-help" role="status"></p>
-        <div class="expense-card-toolbar">
-          <button type="button" class="btn-sm" id="expense-card-add" data-app-click="expense-card-add" aria-expanded="false" aria-controls="expense-card-editor">+ Cadastrar cartão</button>
-          <button type="button" class="btn-sm" id="expense-card-manage" data-app-click="expense-card-manage" aria-expanded="false" aria-controls="expense-card-list">Gerenciar cartões</button>
-        </div>
-        <div class="expense-card-editor" id="expense-card-editor" hidden>
+  <form id="expense-form" novalidate data-app-submit="expense">
+    <div class="modal-body">
+      <fieldset class="expense-edit-fields" id="expense-main-fields">
+        <div class="expense-field-pair expense-identity-fields">
           <div class="form-group">
-            <label for="expense-card-name">Nome do cartão</label>
-            <input id="expense-card-name" maxlength="40" placeholder="Ex.: Cartão da família" autocomplete="off" aria-describedby="expense-card-error" />
+            <label for="exp-name">Descrição</label>
+            <input type="text" id="exp-name" placeholder="Ex.: Aluguel" maxlength="150" autofocus required />
           </div>
-          <p id="expense-card-error" class="field-help" role="alert"></p>
-          <div class="expense-card-toolbar">
-            <button type="button" class="btn-secondary" data-app-click="expense-card-cancel">Cancelar</button>
-            <button type="button" class="btn-primary" id="expense-card-save" data-app-click="expense-card-save">Adicionar cartão</button>
+          <div class="form-group">
+            <label for="exp-category">Categoria</label>
+            <div class="select-control"><select id="exp-category" required></select></div>
           </div>
         </div>
-        <ul class="expense-card-list" id="expense-card-list" aria-label="Cartões cadastrados" hidden></ul>
-      </div>
-      <div class="form-group" id="expense-installments-field" hidden>
-        <label for="exp-installments">Número de parcelas</label>
-        <input type="number" id="exp-installments" inputmode="numeric" value="1" min="1" max="360" data-app-input="expense-payment" />
-        <p id="expense-installments-preview" class="field-help"></p>
-      </div>
-      <p id="expense-payment-help" class="field-help" hidden></p>
-    </fieldset>
-    <p class="field-help" id="expense-scope-help" hidden>Ao deixar o dia em branco, vale o dia do cadastro original.</p>
-    <fieldset class="expense-edit-fields" id="expense-optional-fields">
-    <details id="expense-extra-fields">
-      <summary>Mais detalhes</summary>
-      <div>
-        <div class="form-group">
-          <label for="exp-day">Dia do mês (opcional)</label>
-          <input type="number" id="exp-day" inputmode="numeric" placeholder="1–31" min="1" max="31" />
+      </fieldset>
+      <fieldset class="expense-edit-fields" id="expense-base-fields">
+        <legend>Recorrência</legend>
+        <div class="expense-recurrence">
+          <label><input type="radio" name="expense-recurrence" id="exp-once" data-app-change="expense-payment" checked /> Avulso</label>
+          <label><input type="radio" name="expense-recurrence" id="exp-fixed" data-app-change="expense-payment" /> Fixo mensal</label>
         </div>
-        <div class="form-group">
-          <label for="exp-obs">Observação (opcional)</label>
-          <textarea id="exp-obs" rows="2"></textarea>
+      </fieldset>
+      <fieldset class="expense-edit-fields" id="expense-payment-fields">
+        <div class="expense-field-pair expense-payment-fields">
+          <div class="form-group">
+            <label for="exp-payment">Forma de pagamento</label>
+            <div class="select-control"><select id="exp-payment" data-app-change="expense-payment">
+              <option value="">Não informada</option><option value="pix">Pix</option><option value="credit">Cartão de crédito</option>
+              <option value="debit">Cartão de débito</option><option value="cash">Dinheiro</option><option value="boleto">Boleto</option>
+              <option value="transfer">Transferência</option><option value="other">Outro meio</option>
+            </select></div>
+          </div>
+          <div class="form-group" id="expense-card-field" hidden>
+            <label for="exp-card">Cartão usado</label>
+            <div class="select-control"><select id="exp-card" data-app-change="expense-payment"></select></div>
+          </div>
+          <div class="form-group" id="expense-other-payment" hidden>
+            <label for="exp-payment-description">Qual foi a forma de pagamento? (opcional)</label>
+            <input id="exp-payment-description" maxlength="80" placeholder="Ex.: vale-presente" autocomplete="off" />
+          </div>
         </div>
-      </div>
-    </details>
-    </fieldset>
-  </div>
-  <p class="dialog-error" id="expense-form-error" role="alert"></p>
-  <div class="modal-footer">
-    <button class="btn-secondary" type="button" data-app-click="close-modal" data-app-value="modal-expense">Cancelar</button>
-    <button class="btn-primary" id="expense-submit" type="submit">Salvar gasto</button>
-  </div>
+        <div class="expense-card-panel" id="expense-card-panel" hidden>
+          <div class="expense-field-pair expense-card-links">
+            <button type="button" class="expense-card-link" id="expense-card-add" data-app-click="expense-card-add">+ Cadastrar cartão</button>
+            <button type="button" class="expense-card-link" id="expense-card-manage" data-app-click="expense-card-manage">Gerenciar cartões</button>
+          </div>
+          <p id="expense-card-status" class="field-help" role="status"></p>
+        </div>
+        <p id="expense-payment-help" class="field-help" hidden></p>
+      </fieldset>
+      <fieldset class="expense-edit-fields" id="expense-amount-fields">
+        <fieldset class="expense-edit-fields" id="expense-amount-modes" hidden>
+          <legend>Como você quer informar o valor?</legend>
+          <div class="expense-value-modes">
+            <label><input type="radio" name="expense-amount-mode" id="expense-mode-total" value="total" data-app-change="expense-amount-mode" checked><span>Valor total</span></label>
+            <label><input type="radio" name="expense-amount-mode" id="expense-mode-installment" value="installment" data-app-change="expense-amount-mode"><span>Valor da parcela</span></label>
+          </div>
+        </fieldset>
+        <div class="expense-field-pair expense-amount-inputs">
+          <div class="form-group">
+            <label for="exp-amount" id="expense-amount-label">Valor total</label>
+            <div class="expense-money-input"><span aria-hidden="true">R$</span><input type="text" id="exp-amount" inputmode="decimal" placeholder="0,00" maxlength="22" autocomplete="off" data-app-input="expense-payment" aria-describedby="expense-amount-hint" required /></div>
+          </div>
+          <div class="form-group" id="expense-installments-field" hidden>
+            <label for="exp-installments">Número de parcelas</label>
+            <input type="number" id="exp-installments" inputmode="numeric" value="1" min="1" max="360" step="1" data-app-input="expense-payment" required />
+          </div>
+        </div>
+        <p id="expense-amount-hint" class="field-help"></p>
+        <dl id="expense-installments-preview" class="expense-field-pair expense-installments-summary" role="status" hidden>
+          <div><dt>Total da compra</dt><dd id="expense-preview-total"></dd></div>
+          <div><dt>Parcelamento</dt><dd id="expense-preview-parts"></dd></div>
+        </dl>
+      </fieldset>
+      <p class="field-help" id="expense-scope-help" hidden>Ao deixar o dia em branco, vale o dia do cadastro original.</p>
+      <fieldset class="expense-edit-fields" id="expense-optional-fields">
+        <details id="expense-extra-fields">
+          <summary>Mais detalhes</summary>
+          <div>
+            <div class="form-group">
+              <label for="exp-day">Dia do mês (opcional)</label>
+              <input type="number" id="exp-day" inputmode="numeric" placeholder="1–31" min="1" max="31" />
+            </div>
+            <div class="form-group">
+              <label for="exp-obs">Observação (opcional)</label>
+              <textarea id="exp-obs" rows="2"></textarea>
+            </div>
+          </div>
+        </details>
+      </fieldset>
+    </div>
+    <p class="dialog-error" id="expense-form-error" role="alert"></p>
+    <div class="modal-footer">
+      <button class="btn-secondary" type="button" data-app-click="close-modal" data-app-value="modal-expense">Cancelar</button>
+      <button class="btn-primary" id="expense-submit" type="submit">Salvar gasto</button>
+    </div>
   </form>
+  <div class="expense-card-view" id="expense-card-view" hidden>
+    <div class="modal-body" id="expense-card-manager" hidden>
+      <div><button type="button" class="btn-secondary" id="expense-card-manager-add" data-app-click="expense-card-add">+ Cadastrar cartão</button></div>
+      <p id="expense-card-manager-status" class="field-help" role="status"></p>
+      <ul class="expense-card-list" id="expense-card-list" aria-label="Cartões cadastrados"></ul>
+    </div>
+    <div class="modal-footer" id="expense-card-manager-footer" hidden>
+      <button type="button" class="btn-secondary" data-app-click="expense-card-back">Voltar ao gasto</button>
+    </div>
+    <div class="modal-body" id="expense-card-editor" hidden>
+      <div class="form-group">
+        <label for="expense-card-name" id="expense-card-name-label">Nome do cartão</label>
+        <input id="expense-card-name" maxlength="40" placeholder="Ex.: Cartão da família" autocomplete="off" aria-describedby="expense-card-error" />
+      </div>
+      <p id="expense-card-error" class="field-help" role="alert"></p>
+    </div>
+    <div class="modal-footer" id="expense-card-editor-footer" hidden>
+      <button type="button" class="btn-secondary" data-app-click="expense-card-cancel">Cancelar</button>
+      <button type="button" class="btn-primary" id="expense-card-save" data-app-click="expense-card-save">Adicionar cartão</button>
+    </div>
+  </div>
 </dialog>
 
 <!-- Modal: Receita -->

@@ -100,6 +100,14 @@ html:has(.app-dialog[open]) { overflow: hidden; }
 .dialog-error { color: var(--red); overflow-wrap: anywhere; }
 .dialog-error:empty { display: none; }
 
+.select-control { position: relative; min-inline-size: 0; }
+.select-control select { appearance: none; inline-size: 100%; }
+.select-control::after {
+  content: ''; position: absolute; inset-block-start: 50%; inset-inline-end: .95rem;
+  inline-size: .47rem; block-size: .47rem; border-inline-end: 1.6px solid var(--text2);
+  border-block-end: 1.6px solid var(--text2); transform: translateY(-70%) rotate(45deg); pointer-events: none;
+}
+
 .btn-danger {
   background: var(--danger-action);
   color: var(--on-danger);
