@@ -144,7 +144,6 @@
 .inv-rows { width: 100%; border-collapse: collapse; text-align: left; font-size: .96rem; }
 .inv-rows th { color: var(--inv-muted); font-weight: 500; font-size: .83rem; }
 .inv-rows :is(th, td) { padding: 10px 8px; border-top: 1px solid var(--inv-border); }
-.inv-rows :is(th, td):last-child { text-align: right; }
 .inv-rows td strong { display: block; }
 .inv-rows small, .inv-reports small, .inv-review-rows small {
   display: block;
