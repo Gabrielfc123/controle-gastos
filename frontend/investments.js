@@ -301,14 +301,14 @@
         .sort((left, right) => right.row.valueCents - left.row.valueCents);
       return rows.length ? `<table class="inv-rows"><thead><tr>
         <th scope="col">Ativo</th><th scope="col" class="inv-wide">Classe</th>
-        <th scope="col" class="inv-wide">Quantidade</th><th scope="col">Valor de referência</th>
+        <th scope="col" class="inv-wide table-number">Quantidade</th><th scope="col" class="table-number">Valor de referência</th>
         </tr></thead><tbody>${rows.map(({ row, index }) => `<tr>
           <td><button type="button" class="inv-link" data-action="position" data-index="${index}"><strong>${escape(positionLabel(row))}</strong></button>
             <small>${row.lot ? `Aplicação ${row.lot} · ` : ''}${escape(row.institution)} · ${row.reportId ? 'B3' : 'Manual'}</small>
             ${row.maturity ? `<small>Vencimento em ${isoDate(row.maturity)}</small>` : ''}
             ${row.costCents == null ? '<small class="inv-pending">Custo pendente</small>' : ''}</td>
-          <td class="inv-wide">${escape(row.kind)}</td><td class="inv-wide inv-number">${number.format(row.quantity)}</td>
-          <td class="inv-number"><strong>${amount(row.valueCents)}</strong><small>${row.period ? shortMonth(row.period) : isoDate(row.date)}</small></td>
+          <td class="inv-wide">${escape(row.kind)}</td><td class="inv-wide table-number">${number.format(row.quantity)}</td>
+          <td class="table-number"><strong>${amount(row.valueCents)}</strong><small>${row.period ? shortMonth(row.period) : isoDate(row.date)}</small></td>
         </tr>`).join('')}</tbody></table>` : '<p class="inv-empty">Nenhuma posição para este filtro.</p>';
     }
     if (state.tab === 'income') {
@@ -318,12 +318,12 @@
       const covered = state.data.reports.some(report => report.period === state.period);
       const note = covered ? `Cobertura B3 em ${month(state.period)}.` : `Sem relatório da B3 em ${month(state.period)}. Apenas lançamentos manuais nesse mês.`;
       return `<p class="inv-table-notice">${note}</p>` + (rows.length ? `<table class="inv-rows"><thead><tr>
-        <th scope="col">Provento</th><th scope="col" class="inv-wide">Data</th><th scope="col">Valor líquido</th>
+        <th scope="col">Provento</th><th scope="col" class="inv-wide">Data</th><th scope="col" class="table-number">Valor líquido</th>
         </tr></thead><tbody>${rows.map(({ row, index }) => `<tr>
           <td>${row.recordId ? `<button type="button" class="inv-link" data-action="edit-income" data-index="${index}"><strong>${escape(row.symbol)}</strong></button>` : `<strong>${escape(row.symbol)}</strong>`}
             <small>${escape(row.type)}${row.institution ? ` · ${escape(row.institution)}` : ''}</small><small class="inv-mobile">${isoDate(row.date)}</small></td>
           <td class="inv-wide">${isoDate(row.date)}</td>
-          <td class="inv-number"><strong${row.status === 'received' ? ' class="inv-green"' : ''}>${amount(row.valueCents)}</strong>
+          <td class="table-number"><strong${row.status === 'received' ? ' class="inv-green"' : ''}>${amount(row.valueCents)}</strong>
             <small>${row.status === 'received' ? 'Recebido' : 'Previsto'} · ${row.recordId ? 'Manual' : 'B3'}</small></td>
         </tr>`).join('')}</tbody></table>` : '<p class="inv-empty">Nenhum provento para este mês e situação.</p>');
     }
@@ -332,13 +332,13 @@
       .sort((left, right) => right.date.localeCompare(left.date));
     return '<p class="inv-table-notice">As negociações compõem o histórico. O patrimônio usa as posições de fechamento da B3.</p>' +
       (rows.length ? `<table class="inv-rows"><thead><tr><th scope="col">Movimentação</th>
-        <th scope="col" class="inv-wide">Data</th><th scope="col">Valor negociado</th></tr></thead><tbody>
+        <th scope="col" class="inv-wide">Data</th><th scope="col" class="table-number">Valor negociado</th></tr></thead><tbody>
         ${rows.map(row => `<tr>
           <td><strong>${escape(row.symbol)}</strong>
             <small>${row.type} · ${number.format(row.quantity)} × ${amount(row.price)} · ${escape(row.institution)}</small>
             ${row.originalCode && row.originalCode !== row.symbol ? `<small>Código B3 ${escape(row.originalCode)}</small>` : ''}
             <small class="inv-mobile">${isoDate(row.date)}</small></td>
-          <td class="inv-wide">${isoDate(row.date)}</td><td class="inv-number"><strong>${amount(Math.round(row.quantity * row.price))}</strong></td>
+          <td class="inv-wide">${isoDate(row.date)}</td><td class="table-number"><strong>${amount(Math.round(row.quantity * row.price))}</strong></td>
         </tr>`).join('')}</tbody></table>` : '<p class="inv-empty">Nenhuma negociação nos relatórios importados.</p>');
   }
 

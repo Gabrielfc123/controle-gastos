@@ -74,6 +74,8 @@
   outline-offset: 2px;
 }
 
+.table-number { text-align: end; font-variant-numeric: tabular-nums; }
+
 .app-dialog {
   --dialog-gutter: clamp(.5rem, 3vw, 1.5rem);
   position: fixed;

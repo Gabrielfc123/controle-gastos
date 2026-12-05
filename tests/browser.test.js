@@ -53,6 +53,14 @@ function createDatabaseFixture() {
     if (url.pathname === '/rest/v1/income_types') {
       return json(res, 200, [{ id:'salary', label:'Salário / Fixo', behavior:'recurring' }]);
     }
+    if (url.pathname === '/rest/v1/investment_reports') {
+      const reference = { symbol:'TEST3', name:'Ativo de teste', institution:'Corretora fictícia' };
+      return json(res, 200, [{ id:rent, data:{ period:'2026-04',
+        positions:[{ ...reference, key:'test', kind:'Ações', quantity:3, valueCents:4300 }],
+        income:[{ ...reference, date:'2026-04-10', type:'Dividendo', quantity:3, valueCents:400 }],
+        trades:[{ ...reference, date:'2026-04-08', buyQuantity:3, buyPriceCents:1200, sellQuantity:0 }],
+      } }]);
+    }
     if (url.pathname === '/rest/v1/categories') {
       return json(res, 200, [{ id:'shopping', name:'Compras', color:'#4b43ce' }, { id:'housing', name:'Moradia', color:'#267866' }]);
     }
@@ -119,6 +127,99 @@ function browserOptions() {
   const executablePath = process.env.CHROME_PATH || (process.platform === 'win32' && fs.existsSync(windowsChrome) ? windowsChrome : undefined);
   return { executablePath };
 }
+
+async function assertTableNumberColumns(table, labels) {
+  await table.waitFor();
+  for (const label of labels) {
+    const offsets = await table.evaluate((element, label) => {
+      const header = [...element.tHead.rows[0].cells].find(cell =>
+        (cell.querySelector('.sort-heading-label')?.textContent || cell.textContent).trim().replace(/\s+[↑↓↕]$/, '') === label);
+      if (!header || !header.getClientRects().length) return null;
+      const textRight = node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return range.getBoundingClientRect().right;
+      };
+      const headerText = header.querySelector('.sort-heading-label') || header;
+      const cells = [...element.tBodies[0].rows].map(row => row.cells[header.cellIndex]);
+      if (element.tFoot) {
+        const footer = [...element.tFoot.rows[0].cells].find(cell =>
+          cell.colSpan === 1 && [...cell.parentElement.cells].slice(0, cell.cellIndex).reduce((sum, item) => sum + item.colSpan, 0) === header.cellIndex);
+        if (footer) cells.push(footer);
+      }
+      return cells.map(cell => textRight(cell.querySelector('.dashboard-expense-value, strong') || cell) - textRight(headerText));
+    }, label);
+    assert.ok(offsets?.length, `Coluna numérica visível: ${label}`);
+    assert.ok(offsets.every(offset => Math.abs(offset) < 1), `Alinhamento de ${label}: ${offsets.join(', ')} px`);
+  }
+}
+
+test('table headers, numeric contents and totals share the same right edge', async () => {
+  const { supabase } = createDatabaseFixture();
+  const app = createServer({ built:true });
+  let browser;
+  try {
+    process.env.SUPABASE_URL = await listen(supabase);
+    process.env.SUPABASE_PUBLISHABLE_KEY = 'fixture-publishable';
+    const origin = process.env.APP_URL = await listen(app);
+    browser = await chromium.launch(browserOptions());
+    const context = await browser.newContext({ viewport:{ width:1440, height:920 } });
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const page = await context.newPage();
+    await page.clock.setFixedTime(new Date('2026-04-15T12:00:00Z'));
+    await page.goto(origin);
+    await page.locator('#login-email').fill(user.email);
+    await page.locator('#login-password').fill(password);
+    await page.locator('#btn-login').click();
+    const navigate = name => page.getByRole('button', { name, exact:true }).click();
+
+    await navigate('Gastos');
+    const expenses = page.locator('#expenses-table-body table');
+    await assertTableNumberColumns(expenses, ['Valor']);
+    await expenses.getByRole('button', { name:'Valor', exact:true }).click();
+    assert.match(await expenses.getByRole('columnheader', { name:'Valor', exact:true }).getAttribute('aria-sort'), /ascending|descending/);
+    await assertTableNumberColumns(expenses, ['Valor']);
+    await navigate('Receitas');
+    const incomes = page.locator('#incomes-table-body table');
+    await assertTableNumberColumns(incomes, ['Valor']);
+    await navigate('Dashboard');
+    for (const id of ['recent-expenses-body', 'largest-expenses-body']) {
+      await assertTableNumberColumns(page.locator(`#${id} table`), ['Valor no mês']);
+    }
+    await navigate('Anual');
+    await assertTableNumberColumns(page.locator('.annual-month-table table'), ['Receitas', 'Gastos', 'Fixos', 'Variáveis', 'Saldo', 'Poupança']);
+    await navigate('Investimentos');
+    const investments = page.locator('#investments-root table');
+    await assertTableNumberColumns(investments, ['Quantidade', 'Valor de referência']);
+    await page.getByRole('tab', { name:'Proventos' }).click();
+    await assertTableNumberColumns(investments, ['Valor líquido']);
+    await page.getByRole('tab', { name:'Movimentações' }).click();
+    await assertTableNumberColumns(investments, ['Valor negociado']);
+    await page.setViewportSize({ width:390, height:820 });
+    await assertTableNumberColumns(investments, ['Valor negociado']);
+    await page.getByRole('tab', { name:'Proventos' }).click();
+    await assertTableNumberColumns(investments, ['Valor líquido']);
+    await page.getByRole('tab', { name:'Carteira' }).click();
+    await assertTableNumberColumns(investments, ['Valor de referência']);
+    await navigate('Receitas');
+    await assertTableNumberColumns(incomes, ['Valor']);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width:320, height:820 });
+    await page.emulateMedia({ colorScheme:'dark' });
+    await assertTableNumberColumns(incomes, ['Valor']);
+    await navigate('Dashboard');
+    for (const id of ['recent-expenses-body', 'largest-expenses-body']) {
+      await assertTableNumberColumns(page.locator(`#${id} table`), ['Valor no mês']);
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  } finally {
+    await browser?.close();
+    app.closeAllConnections();
+    supabase.closeAllConnections();
+    app.close();
+    supabase.close();
+  }
+});
 
 test('browser startup, remembered session, annual overview and registration validation', async () => {
   const { supabase, calls } = createDatabaseFixture();

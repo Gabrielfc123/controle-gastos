@@ -1135,7 +1135,7 @@ function renderDashboardExpenseTable(id, rows, describe) {
   body.innerHTML = `
     <table class="dashboard-expense-table">
       <thead><tr>
-        <th scope="col">Gasto</th><th scope="col">Valor no mês</th>
+        <th scope="col">Gasto</th><th scope="col" class="table-number">Valor no mês</th>
       </tr></thead>
       <tbody>
         ${rows.map(expense => {
@@ -1143,8 +1143,8 @@ function renderDashboardExpenseTable(id, rows, describe) {
           return `
           <tr>
             <td>${expenseNameButton(expense)}<span class="dashboard-expense-meta">${esc(expense.category)}</span></td>
-            <td>
-              <span class="dashboard-expense-value mono">${fmtBRL(expense.amount)}</span>
+            <td class="table-number">
+              <span class="dashboard-expense-value">${fmtBRL(expense.amount)}</span>
               ${description ? `<span class="dashboard-expense-meta">${esc(description)}</span>` : ''}
             </td>
           </tr>`;
@@ -1314,9 +1314,9 @@ function renderExpensesTab() {
     <table>
       <thead><tr>
         ${expenseColumns.map(column => `
-          <th scope="col"${column.key === key ? ` aria-sort="${direction}"` : ''}>
+          <th scope="col"${column.key === 'amount' ? ' class="table-number"' : ''}${column.key === key ? ` aria-sort="${direction}"` : ''}>
             <button id="sort-${column.key}" class="sort-heading" type="button" data-app-click="sort-expenses" data-app-value="${esc(column.key)}">
-              ${column.label} <span aria-hidden="true">${column.key === key ? direction === 'ascending' ? '↑' : '↓' : '↕'}</span>
+              <span class="sort-heading-label">${column.label}</span><span aria-hidden="true">${column.key === key ? direction === 'ascending' ? '↑' : '↓' : '↕'}</span>
             </button>
           </th>`).join('')}
         <th scope="col">Ações</th>
@@ -1329,7 +1329,7 @@ function renderExpensesTab() {
             <td>${expenseTypeBadges(e)}</td>
             <td>${e.day || '—'}</td>
             <td>${expenseInstallmentLabel(e)}</td>
-            <td class="mono">${fmtBRL(e.amount)}</td>
+            <td class="table-number">${fmtBRL(e.amount)}</td>
             <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text3)">${esc(e.obs || '')}</td>
             <td style="white-space:nowrap">${e.created_at && expenseCreatedAt(e) !== null ? expenseDate.format(expenseCreatedAt(e)) : '—'}</td>
             <td style="white-space:nowrap">${expenseActions(e)}</td>
@@ -1339,7 +1339,7 @@ function renderExpensesTab() {
       <tfoot>
         <tr style="border-top:2px solid var(--border2)">
           <td colspan="5" style="font-weight:600;color:var(--text)">${subtotalLabel}</td>
-          <td class="mono" style="font-weight:700;color:var(--red)">${fmtBRL(total)}</td>
+          <td class="table-number" style="font-weight:700;color:var(--red)">${fmtBRL(total)}</td>
           <td colspan="3"></td>
         </tr>
       </tfoot>
@@ -1376,13 +1376,13 @@ function renderIncomesTab() {
 
   body.innerHTML = `
     <table>
-      <thead><tr><th>Nome</th><th>Tipo</th><th>Valor</th><th></th></tr></thead>
+      <thead><tr><th scope="col">Nome</th><th scope="col">Tipo</th><th scope="col" class="table-number">Valor</th><th scope="col">Ações</th></tr></thead>
       <tbody>
         ${data.map(i => `
           <tr>
             <td><span class="name">${esc(i.name)}</span></td>
             <td><span class="badge badge-green">${esc(getIncomeTypeLabel(i.type_id))}</span></td>
-            <td class="mono">${fmtBRL(i.amount)}</td>
+            <td class="table-number">${fmtBRL(i.amount)}</td>
             <td style="white-space:nowrap">
               <button class="btn-icon edit" title="Editar" aria-label="Editar receita" data-app-click="edit-income" data-app-value="${esc(i.id)}">✏️</button>
               <button class="btn-icon" title="Excluir" aria-label="Excluir receita" data-app-click="delete-income" data-app-value="${esc(i.id)}">🗑️</button>
@@ -1393,7 +1393,7 @@ function renderIncomesTab() {
       <tfoot>
         <tr style="border-top:2px solid var(--border2)">
           <td colspan="2" style="font-weight:600;color:var(--text)">Total</td>
-          <td class="mono" style="font-weight:700;color:var(--green)">${fmtBRL(total)}</td>
+          <td class="table-number" style="font-weight:700;color:var(--green)">${fmtBRL(total)}</td>
           <td></td>
         </tr>
       </tfoot>
@@ -1508,7 +1508,7 @@ function annualTableRow(label, row, month) {
   const attributes = month === undefined ? '' : `id="annual-row-${month}" tabindex="-1" data-annual-month="${month}"`;
   return `<tr ${attributes}><th scope="row">${label}</th>${annualColumns.map(([, key]) => {
     const tone = key === 'balanceCents' || (key === 'savings' && row.incomeCents > 0) ? annualTone(row.balanceCents) : '';
-    return `<td class="${tone}">${annualCell(row, key)}</td>`;
+    return `<td class="table-number${tone ? ` ${tone}` : ''}">${annualCell(row, key)}</td>`;
   }).join('')}</tr>`;
 }
 
@@ -1530,7 +1530,7 @@ function renderAnnual() {
   renderAnnualMetrics(total);
   document.getElementById('annual-body').innerHTML = `
     <div class="annual-month-table"><table aria-label="Resumo por mês de ${viewYear}">
-      <thead><tr><th scope="col">Mês</th>${annualColumns.map(([label]) => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+      <thead><tr><th scope="col">Mês</th>${annualColumns.map(([label]) => `<th scope="col" class="table-number">${label}</th>`).join('')}</tr></thead>
       <tbody>${annualRows.map((row, month) => annualTableRow(MONTHS[month], row, month)).join('')}</tbody>
       <tfoot>${annualTableRow('Total do ano', total)}</tfoot>
     </table></div>
