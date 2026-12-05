@@ -416,7 +416,6 @@ td.mono { text-align: right; }
 .form-check input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
 .expense-edit-fields { display: grid; gap: var(--space-3); border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .expense-edit-fields legend { color: var(--text2); font-size: .8125rem; font-weight: 600; margin-bottom: var(--space-2); }
-.expense-recurrence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .expense-recurrence label { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; cursor: pointer; font-size: .875rem; }
 .expense-recurrence input { accent-color: var(--accent); }
 .fixed-payment-option { display: flex; align-items: start; gap: var(--space-2); padding: var(--space-3);

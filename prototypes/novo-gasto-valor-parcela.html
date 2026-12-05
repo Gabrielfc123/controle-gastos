@@ -24,7 +24,7 @@
     .prototype-actions .btn-close { min-height: 44px; min-width: 44px; }
     #expense-demo .modal-body { display: grid; gap: .85rem; }
     #expense-demo .form-group { margin: 0; min-width: 0; }
-    .identity-fields, .payment-fields, .card-tools, .card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    .identity-fields, .payment-fields, .recurrence-options, .card-tools, .card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
     .payment-fields:has(#card-field[hidden]) > :first-child, #other-field { grid-column: 1 / -1; }
     .payment-section, .card-panel { display: grid; gap: .4rem; min-width: 0; }
     .select-control { position: relative; min-width: 0; }
@@ -57,7 +57,6 @@
     #card-confirm .dialog-description { margin: 0; font-size: .9rem; }
     .prototype-recurrence, .amount-modes { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
     .prototype-recurrence legend, .amount-modes legend { padding: 0; margin-bottom: .28rem; font-size: .8125rem; font-weight: 650; color: var(--text2); }
-    .recurrence-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
     .recurrence-options label { display: flex; align-items: center; min-height: 44px; gap: .5rem; cursor: pointer; font-size: .875rem; }
     .recurrence-options input { accent-color: var(--accent); }
     .amount-panel { display: grid; gap: .65rem; min-width: 0; padding-block-start: .8rem; border-block-start: 1px solid var(--border); }
@@ -68,13 +67,13 @@
     .mode-choice:hover span { background: var(--surface2); }
     .mode-choice input:checked + span { color: var(--link); background: var(--accent-soft); border-color: var(--accent); }
     .mode-choice input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 1px; }
-    .amount-inputs { display: grid; gap: .6rem; }
+    .amount-inputs { display: grid; gap: .6rem var(--space-3); }
     .amount-panel[data-credit] .amount-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .money-input { position: relative; }
     .money-input span { color: var(--text2); position: absolute; inset-inline-start: .75rem; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; }
     #amount, #parts { width: 100%; }
     #amount { padding-inline-start: 2.45rem; }
-    .amount-summary { margin: .1rem 0 0; padding-block: .35rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem .75rem; align-items: baseline; }
+    .amount-summary { margin: .1rem 0 0; padding-block: .35rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem var(--space-3); align-items: baseline; }
     .amount-summary dt { color: var(--text2); font-size: .75rem; }
     .amount-summary dd { margin: .1rem 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
     .summary-total { min-width: 0; }
@@ -88,7 +87,7 @@
     .prototype-details textarea { min-height: 44px; }
     #expense-demo [hidden] { display: none !important; }
     @media (max-width: 410px) {
-      .identity-fields, .payment-fields { gap: .5rem; }
+      .identity-fields, .payment-fields { row-gap: .5rem; }
       .payment-fields { grid-template-columns: minmax(0, 1fr); }
       .card-row { grid-template-columns: minmax(0, 1fr); }
       #expense-demo .modal-body { gap: .6rem; }
